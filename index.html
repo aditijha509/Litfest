@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ELYSIUM • Hogwarts Litfest</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@400;600;800&family=IM+Fell+English:ital@0;1&family=Outfit:wght@300;400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <!-- =========================================================
+       Monochrome Lumos Intro Spell Gate (Initial Blurred State)
+       ========================================================= -->
+  <div class="lumos-overlay" id="lumos-overlay">
+    <!-- Inverted Glowing Deathly Hallows Symbol -->
+    <div class="lumos-symbol-wrap">
+      <img
+        src="./public/hallows.png"
+        alt="Deathly Hallows Symbol"
+        class="hallows-symbol"
+        draggable="false"
+      />
+    </div>
+
+    <!-- Curved Rectangle "LUMOS" Button in Monochrome Silver -->
+    <button class="lumos-btn" id="lumos-btn" aria-label="Cast Lumos Spell">
+      <span class="lumos-btn-spark">✦</span>
+      <span class="lumos-btn-text">LUMOS</span>
+      <span class="lumos-btn-spark">✦</span>
+    </button>
+
+    <p class="lumos-hint">"Whisper the incantation to unveil the castle..."</p>
+  </div>
+
+  <!-- Elder Wand Container & Actor -->
+  <div class="wand-container" id="wand-container">
+    <div class="wand-actor" id="wand-actor">
+      <img
+        src="./public/wand.png"
+        alt="The Elder Wand"
+        class="wand-img"
+        draggable="false"
+      />
+      <!-- Pure Silver Tip Glow -->
+      <div class="wand-tip-glow" id="wand-tip-glow"></div>
+    </div>
+  </div>
+
+  <!-- Pure White/Silver Spell Flash & Wave -->
+  <div class="spell-flash" id="spell-flash"></div>
+  <div class="spell-wave" id="spell-wave"></div>
+
+  <!-- =========================================================
+       Landing Page Content (Noir Hogwarts Castle & Monochrome Elysium)
+       ========================================================= -->
+  <main class="elysium-container initial-blur" id="elysium-container">
+    <!-- Hogwarts Castle Background Image (Noir Grayscale) -->
+    <div class="castle-bg"></div>
+
+    <!-- Atmospheric Layers -->
+    <div class="vignette-overlay"></div>
+    <div class="rain-overlay"></div>
+    <div class="lantern-halo"></div>
+
+    <!-- Main Content -->
+    <div class="elysium-content">
+      <div class="elysium-badge" id="elysium-badge">
+        ✦ Hogwarts Litfest MMXXVI ✦
+      </div>
+
+      <h1 class="elysium-title" id="elysium-title" aria-label="Elysium">
+        <span class="letter">E</span>
+        <span class="letter">L</span>
+        <span class="letter">Y</span>
+        <span class="letter">S</span>
+        <span class="letter">I</span>
+        <span class="letter">U</span>
+        <span class="letter">M</span>
+      </h1>
+
+      <div class="elysium-divider">
+        <span class="divider-line"></span>
+        <span class="divider-spark">✦</span>
+        <span class="divider-line"></span>
+      </div>
+
+      <p class="elysium-subtitle">
+        "Where ancient spells take form in ink, stories awaken in the dark."
+      </p>
+    </div>
+
+    <!-- Status Indicator -->
+    <div class="elysium-status">
+      <span class="status-dot"></span>
+      <span>Elysium Monochrome Landing Page • Awaiting Instructions</span>
+    </div>
+  </main>
+
+  <script src="./script.js"></script>
+</body>
+</html>
