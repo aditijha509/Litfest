@@ -12,12 +12,11 @@
   />
   <link rel="stylesheet" href="./style.css" />
 </head>
-<body>
+<body class="scroll-locked">
   <!-- =========================================================
        Monochrome Lumos Intro Spell Gate (Initial Blurred State)
        ========================================================= -->
   <div class="lumos-overlay" id="lumos-overlay">
-    <!-- Inverted Glowing Deathly Hallows Symbol -->
     <div class="lumos-symbol-wrap">
       <img
         src="./public/hallows.png"
@@ -27,7 +26,6 @@
       />
     </div>
 
-    <!-- Curved Rectangle "LUMOS" Button in Monochrome Silver -->
     <button class="lumos-btn" id="lumos-btn" aria-label="Cast Lumos Spell">
       <span class="lumos-btn-spark">✦</span>
       <span class="lumos-btn-text">LUMOS</span>
@@ -46,7 +44,6 @@
         class="wand-img"
         draggable="false"
       />
-      <!-- Pure Silver Tip Glow -->
       <div class="wand-tip-glow" id="wand-tip-glow"></div>
     </div>
   </div>
@@ -56,51 +53,241 @@
   <div class="spell-wave" id="spell-wave"></div>
 
   <!-- =========================================================
-       Landing Page Content (Noir Hogwarts Castle & Monochrome Elysium)
+       Main Scrollable Page Shell
        ========================================================= -->
-  <main class="elysium-container initial-blur" id="elysium-container">
-    <!-- Hogwarts Castle Background Image (Noir Grayscale) -->
-    <div class="castle-bg"></div>
+  <div class="page-shell initial-blur" id="page-shell">
+    <!-- Section 1: Noir Hogwarts Castle & Monochrome Elysium Hero -->
+    <section class="elysium-hero">
+      <div class="castle-bg"></div>
+      <div class="vignette-overlay"></div>
+      <div class="rain-overlay"></div>
+      <div class="lantern-halo"></div>
+      <div class="hero-bottom-fade"></div>
 
-    <!-- Atmospheric Layers -->
-    <div class="vignette-overlay"></div>
-    <div class="rain-overlay"></div>
-    <div class="lantern-halo"></div>
+      <div class="elysium-content">
+        <div class="elysium-badge" id="elysium-badge">
+          ✦ Hogwarts Litfest MMXXVI ✦
+        </div>
 
-    <!-- Main Content -->
-    <div class="elysium-content">
-      <div class="elysium-badge" id="elysium-badge">
-        ✦ Hogwarts Litfest MMXXVI ✦
+        <h1 class="elysium-title" id="elysium-title" aria-label="Elysium">
+          <span class="letter">E</span>
+          <span class="letter">L</span>
+          <span class="letter">Y</span>
+          <span class="letter">S</span>
+          <span class="letter">I</span>
+          <span class="letter">U</span>
+          <span class="letter">M</span>
+        </h1>
+
+        <div class="elysium-divider">
+          <span class="divider-line"></span>
+          <span class="divider-spark">✦</span>
+          <span class="divider-line"></span>
+        </div>
+
+        <p class="elysium-subtitle">
+          "Where ancient spells take form in ink, stories awaken in the dark."
+        </p>
       </div>
 
-      <h1 class="elysium-title" id="elysium-title" aria-label="Elysium">
-        <span class="letter">E</span>
-        <span class="letter">L</span>
-        <span class="letter">Y</span>
-        <span class="letter">S</span>
-        <span class="letter">I</span>
-        <span class="letter">U</span>
-        <span class="letter">M</span>
-      </h1>
+      <a href="#quidditch-events" class="scroll-cue">
+        <span>Scroll to Open the Diary</span>
+        <span class="scroll-cue-arrow">↓</span>
+      </a>
+    </section>
 
-      <div class="elysium-divider">
-        <span class="divider-line"></span>
-        <span class="divider-spark">✦</span>
-        <span class="divider-line"></span>
+    <!-- Section 2: Quidditch Stadium Backdrop + Tom Riddle Diary -->
+    <section id="quidditch-events" class="quidditch-section">
+      <div class="quidditch-sticky-bg">
+        <div class="quidditch-bg-img"></div>
+        <div class="quidditch-vignette"></div>
+        <div class="quidditch-mist"></div>
       </div>
 
-      <p class="elysium-subtitle">
-        "Where ancient spells take form in ink, stories awaken in the dark."
-      </p>
-    </div>
+      <div class="diary-foreground">
+        <header class="quidditch-header">
+          <span class="section-kicker">✦ Chronicles of the Pitch ✦</span>
+          <h2 class="section-heading">Tom Riddle’s Diary</h2>
+          <p class="section-desc">
+            Open the leather-bound ledger to turn its pages and reveal each event.
+          </p>
+        </header>
 
-    <!-- Status Indicator -->
-    <div class="elysium-status">
-      <span class="status-dot"></span>
-      <span>Elysium Monochrome Landing Page • Awaiting Instructions</span>
-    </div>
-  </main>
+        <div class="diary-stage">
+          <div class="diary-book-row">
+            <div class="diary-arrow-slot left-slot">
+              <button
+                type="button"
+                id="diary-prev-btn"
+                class="diary-nav-arrow left-arrow is-disabled"
+                disabled
+                aria-label="Previous diary page"
+              >
+                <span>‹</span>
+              </button>
+            </div>
 
+            <div class="diary-flip-wrapper">
+              <div id="riddle-diary-book" class="riddle-flipbook">
+                <!-- Page 0: Cover -->
+                <div class="diary-cover-page" data-density="hard">
+                  <img
+                    src="./public/diary-cover.png"
+                    alt="Tom Marvolo Riddle's Diary"
+                    class="diary-cover-img"
+                    draggable="false"
+                  />
+                </div>
+
+                <!-- Page 1: Preface -->
+                <div class="diary-page diary-page-left diary-preface-page">
+                  <div class="diary-page-inner">
+                    <div class="diary-watermark">
+                      <img src="./public/hallows.png" alt="" class="diary-watermark-img" />
+                    </div>
+                    <div class="diary-header-line">Property of T. M. Riddle</div>
+                    <div class="diary-ornament">✦</div>
+                    <h3 class="diary-preface-title">Elysium Chronicles</h3>
+                    <p class="diary-preface-quote">
+                      "Some memories do not fade with time—they wait between dark leather bindings for the right reader to turn the page."
+                    </p>
+                    <div class="diary-date-stamp">Anno MMXXVI • Hogwarts Pitch</div>
+                    <span class="diary-page-num">i</span>
+                  </div>
+                </div>
+
+                <!-- Page 2: Event 1 -->
+                <div class="diary-page diary-page-right diary-event-page">
+                  <div class="diary-page-inner">
+                    <div class="diary-entry-header">
+                      <span class="diary-entry-num">Entry 01</span>
+                      <span class="diary-entry-cat">Opening Ceremony</span>
+                    </div>
+                    <div class="diary-ink-rule"></div>
+                    <p class="diary-entry-time">Day I • 10:00 AM</p>
+                    <h3 class="diary-entry-title">The Sorting of Words</h3>
+                    <p class="diary-entry-venue">✦ The Great Hall &amp; Pitch Overlook</p>
+                    <p class="diary-entry-desc">
+                      As silver mist gathers beneath the enchanted ceiling, the Literary Prefects awaken the grand festival quills and summon all four houses to the parchment.
+                    </p>
+                    <div class="diary-ink-flourish">~ ✦ ~</div>
+                    <span class="diary-page-num">1</span>
+                  </div>
+                </div>
+
+                <!-- Page 3: Event 2 -->
+                <div class="diary-page diary-page-left diary-event-page">
+                  <div class="diary-page-inner">
+                    <div class="diary-entry-header">
+                      <span class="diary-entry-num">Entry 02</span>
+                      <span class="diary-entry-cat">Poetry Duel</span>
+                    </div>
+                    <div class="diary-ink-rule"></div>
+                    <p class="diary-entry-time">Day I • 04:00 PM</p>
+                    <h3 class="diary-entry-title">The Goblet of Rhymes</h3>
+                    <p class="diary-entry-venue">✦ Quidditch Stadium Towers</p>
+                    <p class="diary-entry-desc">
+                      Four houses clash across the grand stands in a rapid-fire spoken-word tournament where rhythm, wit, and nerve claim the House Cup.
+                    </p>
+                    <div class="diary-ink-flourish">~ ✦ ~</div>
+                    <span class="diary-page-num">2</span>
+                  </div>
+                </div>
+
+                <!-- Page 4: Event 3 -->
+                <div class="diary-page diary-page-right diary-event-page">
+                  <div class="diary-page-inner">
+                    <div class="diary-entry-header">
+                      <span class="diary-entry-num">Entry 03</span>
+                      <span class="diary-entry-cat">Masterclass</span>
+                    </div>
+                    <div class="diary-ink-rule"></div>
+                    <p class="diary-entry-time">Day II • 11:30 AM</p>
+                    <h3 class="diary-entry-title">Defense Against Dark Drafts</h3>
+                    <p class="diary-entry-venue">✦ Restricted Library Archives</p>
+                    <p class="diary-entry-desc">
+                      Banish the curse of the blank page, construct gothic mysteries, and sharpen atmospheric worldbuilding with master storytellers.
+                    </p>
+                    <div class="diary-ink-flourish">~ ✦ ~</div>
+                    <span class="diary-page-num">3</span>
+                  </div>
+                </div>
+
+                <!-- Page 5: Event 4 -->
+                <div class="diary-page diary-page-left diary-event-page">
+                  <div class="diary-page-inner">
+                    <div class="diary-entry-header">
+                      <span class="diary-entry-num">Entry 04</span>
+                      <span class="diary-entry-cat">Closing Gala</span>
+                    </div>
+                    <div class="diary-ink-rule"></div>
+                    <p class="diary-entry-time">Day II • 08:00 PM</p>
+                    <h3 class="diary-entry-title">The Midnight Quill Gala</h3>
+                    <p class="diary-entry-venue">✦ Astronomy Tower &amp; Pitch Commons</p>
+                    <p class="diary-entry-desc">
+                      Lantern-lit fireside verse, acoustic ballads under the Highland moon, and the crowning of the Elysium Laureate.
+                    </p>
+                    <div class="diary-ink-flourish">~ ✦ ~</div>
+                    <span class="diary-page-num">4</span>
+                  </div>
+                </div>
+
+                <!-- Page 6: Epilogue -->
+                <div class="diary-page diary-page-right diary-epilogue-page">
+                  <div class="diary-page-inner">
+                    <div class="diary-header-line">Notes from the Pitch</div>
+                    <div class="diary-ornament">⚡</div>
+                    <h3 class="diary-preface-title">The Ink Endures</h3>
+                    <p class="diary-preface-quote">
+                      "Every house brings its own voice to the pitch—whether in daring verse, dark lore, sharp wit, or quiet folklore."
+                    </p>
+                    <div class="diary-epilogue-signoff">
+                      <em>— Elysium Literary Guild</em>
+                    </div>
+                    <span class="diary-page-num">v</span>
+                  </div>
+                </div>
+
+                <!-- Page 7: Back Cover -->
+                <div class="diary-cover-page diary-back-cover" data-density="hard">
+                  <div class="back-cover-leather">
+                    <span class="back-cover-emblem">✦</span>
+                    <span class="back-cover-text">MISCHIEF MANAGED</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="diary-arrow-slot right-slot">
+              <button
+                type="button"
+                id="diary-next-btn"
+                class="diary-nav-arrow right-arrow"
+                aria-label="Next diary page"
+              >
+                <span>›</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="diary-pagination-bar">
+            <span class="diary-hint-sep">•</span>
+            <span>Drag page corners or use arrows</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="elysium-footer">
+      <div class="footer-emblem">✦</div>
+      <p class="footer-text">"Mischief Managed" • Elysium Litfest MMXXVI</p>
+    </footer>
+  </div>
+
+  <!-- GSAP, ScrollTrigger & StPageFlip CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
   <script src="./script.js"></script>
 </body>
 </html>

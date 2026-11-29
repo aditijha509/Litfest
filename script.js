@@ -1,4 +1,5 @@
-// ELYSIUM • Hogwarts Litfest Client Script (Monochrome Theme)
+// ELYSIUM • Hogwarts Litfest Standalone Script
+// Monochrome Lumos Intro + Choreographed Scroll Diary Entrance + Page-Flip Ink
 
 document.addEventListener('DOMContentLoaded', () => {
   const overlay = document.getElementById('lumos-overlay');
@@ -8,7 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const wandTipGlow = document.getElementById('wand-tip-glow');
   const spellFlash = document.getElementById('spell-flash');
   const spellWave = document.getElementById('spell-wave');
-  const container = document.getElementById('elysium-container');
+  const pageShell = document.getElementById('page-shell');
   const badge = document.getElementById('elysium-badge');
   const letters = document.querySelectorAll('.elysium-title .letter');
   const bg = document.querySelector('.castle-bg');
@@ -17,7 +18,6 @@ document.addEventListener('DOMContentLoaded', () => {
   let spellCast = false;
   let audioCtx = null;
 
-  // Synthesize crystal silver Lumos harmonics
   function playSilverLumosSound() {
     try {
       const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -26,7 +26,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (audioCtx.state === 'suspended') audioCtx.resume();
 
       const now = audioCtx.currentTime;
-      const freqs = [587.33, 739.99, 880.0, 1174.66, 1479.98, 1760.0]; // D5, F#5, A5, D6, F#6, A6
+      const freqs = [587.33, 739.99, 880.0, 1174.66, 1479.98, 1760.0];
 
       freqs.forEach((freq, idx) => {
         const osc = audioCtx.createOscillator();
@@ -45,54 +45,293 @@ document.addEventListener('DOMContentLoaded', () => {
         osc.start(start);
         osc.stop(start + 1.0);
       });
-    } catch (e) {
-      console.warn('Audio not allowed yet:', e);
+    } catch {
+      // Audio blocked until user gesture
     }
   }
 
-  // Cast Silver Lumos with Elder Wand animation
+  function playPageTurnSound() {
+    try {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) return;
+      if (!audioCtx) audioCtx = new AudioContext();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      const now = audioCtx.currentTime;
+      const bufferSize = Math.floor(audioCtx.sampleRate * 0.14);
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        const env = Math.sin((i / bufferSize) * Math.PI);
+        data[i] = (Math.random() * 2 - 1) * env * 0.35;
+      }
+
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1100, now);
+      filter.frequency.exponentialRampToValueAtTime(600, now + 0.14);
+
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      noise.start(now);
+    } catch {
+      // Ignore
+    }
+  }
+
+  function animateInkOnPages(idx) {
+    if (typeof window.gsap === 'undefined' || idx <= 0 || idx >= 7) return;
+    const activePages = document.querySelectorAll('.diary-page');
+    [idx, idx + 1].forEach((pageNum) => {
+      const targetPage = activePages[pageNum - 1];
+      if (!targetPage) return;
+      const elements = targetPage.querySelectorAll(
+        '.diary-entry-header, .diary-entry-time, .diary-entry-title, .diary-entry-venue, .diary-entry-desc, .diary-preface-title, .diary-preface-quote'
+      );
+      if (elements.length) {
+        window.gsap.fromTo(
+          elements,
+          { autoAlpha: 0.15, filter: 'blur(3px)', y: 6 },
+          {
+            autoAlpha: 1,
+            filter: 'blur(0px)',
+            y: 0,
+            stagger: 0.06,
+            duration: 0.55,
+            ease: 'power2.out',
+            clearProps: 'filter'
+          }
+        );
+      }
+    });
+  }
+
+  function initDiaryAndStadium() {
+    const bookEl = document.getElementById('riddle-diary-book');
+    const prevBtn = document.getElementById('diary-prev-btn');
+    const nextBtn = document.getElementById('diary-next-btn');
+    const labelEl = document.getElementById('diary-page-label');
+
+    if (bookEl && window.St && window.St.PageFlip) {
+      const pageFlip = new window.St.PageFlip(bookEl, {
+        width: 366,
+        height: 532,
+        size: 'stretch',
+        minWidth: 260,
+        maxWidth: 390,
+        minHeight: 380,
+        maxHeight: 566,
+        maxShadowOpacity: 0.75,
+        showCover: true,
+        flippingTime: 850,
+        usePortrait: true,
+        mobileScrollSupport: true
+      });
+
+      pageFlip.loadFromHTML(bookEl.children);
+      const totalPages = 8;
+
+      const updateUI = (idx) => {
+        if (prevBtn) {
+          prevBtn.disabled = idx <= 0;
+          prevBtn.classList.toggle('is-disabled', idx <= 0);
+        }
+        if (nextBtn) {
+          nextBtn.disabled = idx >= totalPages - 1;
+          nextBtn.classList.toggle('is-disabled', idx >= totalPages - 1);
+        }
+        if (labelEl) {
+          if (idx === 0) labelEl.textContent = 'Front Cover • Click or → to Open';
+          else if (idx >= totalPages - 1) labelEl.textContent = 'Back Cover • Mischief Managed';
+          else labelEl.textContent = `Pages ${idx} – ${Math.min(idx + 1, totalPages - 2)} of ${totalPages - 2}`;
+        }
+      };
+
+      pageFlip.on('flip', (e) => {
+        updateUI(e.data);
+        playPageTurnSound();
+        animateInkOnPages(e.data);
+      });
+
+      if (prevBtn) prevBtn.addEventListener('click', () => pageFlip.flipPrev());
+      if (nextBtn) nextBtn.addEventListener('click', () => pageFlip.flipNext());
+    }
+
+    if (typeof window.gsap !== 'undefined' && typeof window.ScrollTrigger !== 'undefined') {
+      const gsap = window.gsap;
+      const ScrollTrigger = window.ScrollTrigger;
+      gsap.registerPlugin(ScrollTrigger);
+
+      const mm = gsap.matchMedia();
+
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.to('.elysium-content', {
+          y: -90,
+          scale: 0.92,
+          autoAlpha: 0.15,
+          filter: 'blur(6px)',
+          ease: 'none',
+          scrollTrigger: {
+            trigger: '.elysium-hero',
+            start: 'top top',
+            end: 'bottom top',
+            scrub: 1
+          }
+        });
+
+        gsap.fromTo(
+          '.quidditch-bg-img',
+          { scale: 1 },
+          {
+            scale: 1.14,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: '.quidditch-section',
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: 1.2
+            }
+          }
+        );
+
+        const headerTl = gsap.timeline({
+          scrollTrigger: {
+            trigger: '.quidditch-section',
+            start: 'top 92%',
+            end: 'top 18%',
+            scrub: 1
+          }
+        });
+
+        headerTl
+          .fromTo(
+            '.section-kicker',
+            { autoAlpha: 0, y: 40, letterSpacing: '0.6em', filter: 'blur(8px)' },
+            { autoAlpha: 1, y: 0, letterSpacing: '0.35em', filter: 'blur(0px)', duration: 0.5, ease: 'power2.out' },
+            0
+          )
+          .fromTo(
+            '.section-heading',
+            { autoAlpha: 0, y: 60, scale: 0.88, filter: 'blur(12px)' },
+            { autoAlpha: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: 0.65, ease: 'power3.out' },
+            0.15
+          )
+          .fromTo(
+            '.section-desc',
+            { autoAlpha: 0, y: 40, filter: 'blur(8px)' },
+            { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 0.55, ease: 'power2.out' },
+            0.3
+          );
+
+        const diaryTl = gsap.timeline({
+          scrollTrigger: {
+            trigger: '.quidditch-section',
+            start: 'top 98%',
+            end: 'top 4%',
+            scrub: 1.8
+          }
+        });
+
+        diaryTl
+          .fromTo(
+            '.diary-flip-wrapper',
+            { autoAlpha: 0 },
+            { autoAlpha: 1, duration: 0.18, ease: 'power1.out' },
+            0
+          )
+          .fromTo(
+            '.diary-flip-wrapper',
+            {
+              x: '-35vw',
+              y: '-34vh',
+              rotation: -24,
+              scale: 0.2,
+              filter: 'blur(4px)'
+            },
+            {
+              x: 0,
+              y: 0,
+              rotation: 0,
+              scale: 1,
+              filter: 'blur(0px)',
+              duration: 1,
+              ease: 'power2.inOut'
+            },
+            0
+          )
+          .fromTo(
+            '.left-slot',
+            { x: -35, scale: 0.6, autoAlpha: 0 },
+            { x: 0, scale: 1, autoAlpha: 1, duration: 0.3, ease: 'back.out(1.6)' },
+            0.72
+          )
+          .fromTo(
+            '.right-slot',
+            { x: 35, scale: 0.6, autoAlpha: 0 },
+            { x: 0, scale: 1, autoAlpha: 1, duration: 0.3, ease: 'back.out(1.6)' },
+            0.72
+          )
+          .fromTo(
+            '.diary-pagination-bar',
+            { y: 20, autoAlpha: 0 },
+            { y: 0, autoAlpha: 1, duration: 0.28, ease: 'power2.out' },
+            0.78
+          );
+      });
+
+      ScrollTrigger.refresh();
+    }
+  }
+
   function castLumos() {
     if (spellCast) return;
     spellCast = true;
 
     playSilverLumosSound();
 
-    // 1. Elder Wand sweeps into view
     if (wandActor) wandActor.classList.add('wand-strike');
 
-    // 2. Wand tip ignites with blinding monochrome silver light
     setTimeout(() => {
       if (wandTipGlow) wandTipGlow.classList.add('ignite');
       if (spellFlash) spellFlash.classList.add('active');
       if (spellWave) spellWave.classList.add('expand');
     }, 450);
 
-    // 3. Wand vanishes as spell casts and flash peaks
     setTimeout(() => {
       if (wandActor) wandActor.classList.add('wand-vanish');
     }, 850);
 
-    // 4. Darkness lifts away, revealing Hogwarts and Elysium
     setTimeout(() => {
       if (overlay) overlay.classList.add('spell-cast');
-      if (container) {
-        container.classList.remove('initial-blur');
-        container.classList.add('revealed');
+      document.body.classList.remove('scroll-locked');
+
+      if (pageShell) {
+        pageShell.classList.remove('initial-blur');
+        pageShell.classList.add('revealed');
       }
       if (badge) badge.classList.add('animate');
-
-      // Cleanly remove wand container once landing page is reached
       if (wandContainer) wandContainer.style.display = 'none';
+
+      initDiaryAndStadium();
     }, 1150);
   }
 
-  if (lumosBtn) lumosBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    castLumos();
-  });
+  if (lumosBtn) {
+    lumosBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      castLumos();
+    });
+  }
   if (overlay) overlay.addEventListener('click', castLumos);
 
-  // Subtle interactive mouse parallax once revealed
   window.addEventListener('mousemove', (e) => {
     if (!spellCast) return;
     const x = (e.clientX / window.innerWidth - 0.5) * 20;
@@ -106,7 +345,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Interactive spark ripple on Elysium letters
   letters.forEach((letter) => {
     letter.addEventListener('mouseenter', () => {
       letter.style.transform = 'translateY(-10px) scale(1.15)';
@@ -120,6 +358,4 @@ document.addEventListener('DOMContentLoaded', () => {
       letter.style.transition = 'transform 0.5s ease, filter 0.5s ease';
     });
   });
-
-  console.log('⚡ Monochrome Lumos spell gate ready. Elder Wand will cast and vanish upon entry.');
 });
