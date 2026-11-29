@@ -12,7 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const pageShell = document.getElementById('page-shell');
   const badge = document.getElementById('elysium-badge');
   const letters = document.querySelectorAll('.elysium-title .letter');
-  const bg = document.querySelector('.castle-bg');
+  const bg = document.querySelector('.hero-bg-video');
   const halo = document.querySelector('.lantern-halo');
 
   let spellCast = false;
@@ -292,22 +292,29 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function initSnitchCursor() {
-    if (!window.matchMedia('(pointer: fine)').matches || typeof window.gsap === 'undefined') return;
+    if (typeof window.gsap === 'undefined') return;
     const snitchEl = document.getElementById('snitch-cursor');
     if (!snitchEl) return;
 
+    const isPointerFine = window.matchMedia('(pointer: fine)').matches;
     const leftWing = snitchEl.querySelector('.snitch-wing-left');
     const rightWing = snitchEl.querySelector('.snitch-wing-right');
-    document.body.classList.add('snitch-cursor-active');
+
+    if (isPointerFine) {
+      document.body.classList.add('snitch-cursor-active');
+    } else {
+      snitchEl.classList.add('snitch-mobile');
+    }
     snitchEl.style.display = 'block';
 
     const gsap = window.gsap;
     gsap.to(leftWing, { rotation: -28, scaleY: 0.34, duration: 0.085, repeat: -1, yoyo: true, ease: 'sine.inOut' });
     gsap.to(rightWing, { rotation: 28, scaleY: 0.34, duration: 0.085, repeat: -1, yoyo: true, ease: 'sine.inOut' });
 
-    const pos = { x: window.innerWidth * 0.5, y: window.innerHeight * 0.45 };
-    const target = { x: window.innerWidth * 0.5, y: window.innerHeight * 0.45 };
+    const pos = { x: window.innerWidth * 0.5, y: window.innerHeight * 0.35 };
+    const target = { x: window.innerWidth * 0.5, y: window.innerHeight * 0.35 };
     let time = 0;
+    let lastTapTime = 0;
 
     gsap.fromTo(
       snitchEl,
@@ -315,24 +322,56 @@ document.addEventListener('DOMContentLoaded', () => {
       { autoAlpha: 1, scale: 1, duration: 0.9, ease: 'back.out(1.4)' }
     );
 
-    window.addEventListener('mousemove', (e) => {
-      target.x = e.clientX;
-      target.y = e.clientY;
-    });
-    window.addEventListener('mousedown', () => {
-      gsap.to(snitchEl, { scale: 0.85, duration: 0.1, yoyo: true, repeat: 1 });
-    });
+    if (isPointerFine) {
+      window.addEventListener('mousemove', (e) => {
+        target.x = e.clientX;
+        target.y = e.clientY;
+      });
+      window.addEventListener('mousedown', () => {
+        gsap.to(snitchEl, { scale: 0.85, duration: 0.1, yoyo: true, repeat: 1 });
+      });
 
-    gsap.ticker.add(() => {
-      time += 0.08;
-      const dx = target.x - pos.x;
-      const dy = target.y - pos.y;
-      pos.x += dx * 0.18;
-      pos.y += dy * 0.18;
-      const hoverY = Math.sin(time) * 3.5;
-      const bankAngle = Math.max(-24, Math.min(24, dx * 0.38));
-      gsap.set(snitchEl, { x: pos.x, y: pos.y + hoverY, rotation: bankAngle });
-    });
+      gsap.ticker.add(() => {
+        time += 0.08;
+        const dx = target.x - pos.x;
+        const dy = target.y - pos.y;
+        pos.x += dx * 0.18;
+        pos.y += dy * 0.18;
+        const hoverY = Math.sin(time) * 3.5;
+        const bankAngle = Math.max(-24, Math.min(24, dx * 0.38));
+        gsap.set(snitchEl, { x: pos.x, y: pos.y + hoverY, rotation: bankAngle });
+      });
+    } else {
+      const handleTouch = (e) => {
+        const touch = (e.touches && e.touches[0]) || e;
+        if (touch && typeof touch.clientX === 'number') {
+          target.x = touch.clientX;
+          target.y = touch.clientY - 24;
+          lastTapTime = Date.now();
+          gsap.fromTo(snitchEl, { scale: 1.25 }, { scale: 1, duration: 0.35, ease: 'back.out(1.7)' });
+        }
+      };
+
+      window.addEventListener('touchstart', handleTouch, { passive: true });
+      window.addEventListener('pointerdown', handleTouch, { passive: true });
+
+      gsap.ticker.add(() => {
+        time += 0.032;
+        if (Date.now() - lastTapTime > 2200) {
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+          target.x = w * 0.5 + Math.sin(time) * (w * 0.34);
+          target.y = h * 0.28 + Math.sin(time * 2) * (h * 0.12);
+        }
+        const dx = target.x - pos.x;
+        const dy = target.y - pos.y;
+        pos.x += dx * 0.075;
+        pos.y += dy * 0.075;
+        const hoverY = Math.sin(time * 3) * 4;
+        const bankAngle = Math.max(-26, Math.min(26, dx * 0.32));
+        gsap.set(snitchEl, { x: pos.x, y: pos.y + hoverY, rotation: bankAngle });
+      });
+    }
   }
 
   function castLumos() {
@@ -383,7 +422,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const y = (e.clientY / window.innerHeight - 0.5) * 20;
 
     if (bg) {
-      bg.style.transform = `translate(${x * 0.5}px, ${y * 0.5}px) scale(1.03)`;
+      bg.style.transform = `translate(${x * 0.4}px, ${y * 0.4}px) scale(1.1)`;
     }
     if (halo) {
       halo.style.transform = `translateX(calc(-50% + ${x * 0.8}px)) translateY(${y * 0.4}px)`;

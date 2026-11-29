@@ -367,11 +367,20 @@ export default function Home() {
           Main Scrollable Page Shell
           ========================================================= */}
       <div className={`page-shell ${spellCast ? 'revealed' : 'initial-blur'}`}>
-        {/* Section 1: Noir Hogwarts Castle & Monochrome Elysium Hero */}
+        {/* Section 1: Hogsmeade Express Video & Elysium Hero */}
         <section className="elysium-hero">
-          <div className="castle-bg" />
+          <video
+            className="hero-bg-video"
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="auto"
+            poster="/background.jpg"
+          >
+            <source src="/hero-bg.mp4" type="video/mp4" />
+          </video>
           <div className="vignette-overlay" />
-          <div className="rain-overlay" />
           <div className="lantern-halo" />
           <div className="hero-bottom-fade" />
 
