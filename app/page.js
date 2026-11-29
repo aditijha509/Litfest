@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import SnitchCursor from './components/SnitchCursor';
 
 const TomRiddleDiary = dynamic(() => import('./components/TomRiddleDiary'), {
   ssr: false,
@@ -304,6 +305,9 @@ export default function Home() {
 
   return (
     <div ref={pageRef}>
+      {/* Custom Flapping Golden Snitch Cursor (active once landing page opens) */}
+      <SnitchCursor active={spellCast} />
+
       {/* =========================================================
           Monochrome Lumos Intro Spell Gate (Initial Blurred State)
           ========================================================= */}

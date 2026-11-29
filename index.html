@@ -7,12 +7,20 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@400;600;800&family=IM+Fell+English:ital@0;1&family=Outfit:wght@300;400;500&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@400;600;800&family=IM+Fell+English:ital@0;1&family=Oswald:wght@600;700&family=Outfit:wght@300;400;500&family=Playfair+Display:ital,wght@0,700;0,900;1,700&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body class="scroll-locked">
+  <!-- Custom Flapping Golden Snitch Cursor (active once landing page opens) -->
+  <div id="snitch-cursor" class="snitch-cursor" style="display: none;" aria-hidden="true">
+    <div class="snitch-cursor-aura"></div>
+    <img src="./public/snitch-wing-left.png" alt="" class="snitch-layer snitch-wing-left" draggable="false" />
+    <img src="./public/snitch-wing-right.png" alt="" class="snitch-layer snitch-wing-right" draggable="false" />
+    <img src="./public/snitch-orb.png" alt="" class="snitch-layer snitch-orb-img" draggable="false" />
+  </div>
+
   <!-- =========================================================
        Monochrome Lumos Intro Spell Gate (Initial Blurred State)
        ========================================================= -->
@@ -271,6 +279,7 @@
           </div>
 
           <div class="diary-pagination-bar">
+            <span id="diary-page-label">Front Cover • Click or → to Open</span>
             <span class="diary-hint-sep">•</span>
             <span>Drag page corners or use arrows</span>
           </div>
