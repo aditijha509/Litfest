@@ -4,7 +4,12 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { ScrollSmoother } from 'gsap/ScrollSmoother';
+import { MorphSVGPlugin } from 'gsap/MorphSVGPlugin';
+import { MotionPathPlugin } from 'gsap/MotionPathPlugin';
 import SnitchCursor from './components/SnitchCursor';
+import ElderWandSvg from './components/ElderWandSvg';
+import ElysiumLogoSvg from './components/ElysiumLogoSvg';
 
 const TomRiddleDiary = dynamic(() => import('./components/TomRiddleDiary'), {
   ssr: false,
@@ -50,25 +55,115 @@ const FEST_EVENTS = [
   },
 ];
 
+function buildPillPathInLocalCoords(rect, targetGroupEl) {
+  const ctm = targetGroupEl?.getScreenCTM?.();
+  const inv = ctm ? ctm.inverse() : null;
+  const toLocal = (sx, sy) => {
+    if (inv && typeof DOMPoint !== 'undefined') {
+      const pt = new DOMPoint(sx, sy).matrixTransform(inv);
+      return { x: pt.x, y: pt.y };
+    }
+    return { x: sx, y: sy };
+  };
+
+  const x0 = rect.left;
+  const y0 = rect.top;
+  const w = rect.width;
+  const h = rect.height;
+  const r = h / 2;
+  const k = 0.5522847498 * r;
+
+  const p0 = toLocal(x0 + r, y0);
+  const p1 = toLocal(x0 + w - r, y0);
+  const c1a = toLocal(x0 + w - r + k, y0);
+  const c1b = toLocal(x0 + w, y0 + r - k);
+  const p2 = toLocal(x0 + w, y0 + r);
+  const c2a = toLocal(x0 + w, y0 + r + k);
+  const c2b = toLocal(x0 + w - r + k, y0 + h);
+  const p3 = toLocal(x0 + w - r, y0 + h);
+  const p4 = toLocal(x0 + r, y0 + h);
+  const c4a = toLocal(x0 + r - k, y0 + h);
+  const c4b = toLocal(x0, y0 + r + k);
+  const p5 = toLocal(x0, y0 + r);
+  const c5a = toLocal(x0, y0 + r - k);
+  const c5b = toLocal(x0 + r - k, y0);
+
+  const f = (n) => n.toFixed(2);
+  return [
+    `M ${f(p0.x)},${f(p0.y)}`,
+    `L ${f(p1.x)},${f(p1.y)}`,
+    `C ${f(c1a.x)},${f(c1a.y)} ${f(c1b.x)},${f(c1b.y)} ${f(p2.x)},${f(p2.y)}`,
+    `C ${f(c2a.x)},${f(c2a.y)} ${f(c2b.x)},${f(c2b.y)} ${f(p3.x)},${f(p3.y)}`,
+    `L ${f(p4.x)},${f(p4.y)}`,
+    `C ${f(c4a.x)},${f(c4a.y)} ${f(c4b.x)},${f(c4b.y)} ${f(p5.x)},${f(p5.y)}`,
+    `C ${f(c5a.x)},${f(c5a.y)} ${f(c5b.x)},${f(c5b.y)} ${f(p0.x)},${f(p0.y)}`,
+    'Z',
+  ].join(' ');
+}
+
 export default function Home() {
   const [spellCast, setSpellCast] = useState(false);
   const [diaryReady, setDiaryReady] = useState(false);
   const [wandActive, setWandActive] = useState(false);
-  const [wandVanished, setWandVanished] = useState(false);
-  const [ignited, setIgnited] = useState(false);
-  const [flashed, setFlashed] = useState(false);
+  const [veilActive, setVeilActive] = useState(false);
 
   const audioCtxRef = useRef(null);
   const pageRef = useRef(null);
   const lumosBtnRef = useRef(null);
+  const lumosOverlayRef = useRef(null);
+  const lumosVeilSvgRef = useRef(null);
+  const burnMaskGroupRef = useRef(null);
   const wandActorRef = useRef(null);
-  const wandTipRef = useRef(null);
+  const elderGroupRef = useRef(null);
+  const morphShapeRef = useRef(null);
+  const silhouetteRef = useRef(null);
+  const artLayersRef = useRef(null);
+  const tipGlowGroupRef = useRef(null);
+  const tipCoreRef = useRef(null);
+  const tipCoronaRef = useRef(null);
+  const tipAnchorRef = useRef(null);
   const patronusStageRef = useRef(null);
-
-  const letters = ['E', 'L', 'Y', 'S', 'I', 'U', 'M'];
+  const introCtxRef = useRef(null);
+  const heroVideoRef = useRef(null);
 
   const handleDiaryReady = useCallback(() => {
     setDiaryReady(true);
+  }, []);
+
+  // Register GSAP plugins client-side only & clean up intro context/audio/DOM nodes on unmount
+  useEffect(() => {
+    gsap.registerPlugin(ScrollTrigger, ScrollSmoother, MorphSVGPlugin, MotionPathPlugin);
+    const burnMaskGroup = burnMaskGroupRef.current;
+    const patronusStage = patronusStageRef.current;
+    return () => {
+      if (introCtxRef.current) {
+        introCtxRef.current.revert();
+        introCtxRef.current = null;
+      }
+      burnMaskGroup?.replaceChildren();
+      patronusStage?.replaceChildren();
+      audioCtxRef.current?.close().catch(() => {});
+    };
+  }, []);
+
+  // Pause hero background video when scrolled out of view to save CPU/GPU
+  useEffect(() => {
+    const videoEl = heroVideoRef.current;
+    if (!videoEl || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          videoEl.play().catch(() => {});
+        } else {
+          videoEl.pause();
+        }
+      },
+      { threshold: 0.55 }
+    );
+
+    observer.observe(videoEl);
+    return () => observer.disconnect();
   }, []);
 
   // Lock body scroll before Lumos is cast; unlock once landing page opens
@@ -88,148 +183,112 @@ export default function Home() {
   useEffect(() => {
     if (!spellCast || !diaryReady) return;
 
-    gsap.registerPlugin(ScrollTrigger);
-
     const ctx = gsap.context(() => {
       const mm = gsap.matchMedia();
 
       mm.add('(prefers-reduced-motion: no-preference)', () => {
+        const smoother = ScrollSmoother.create({
+          wrapper: '#smooth-wrapper',
+          content: '#smooth-content',
+          smooth: 0.9,
+          effects: false,
+          smoothTouch: 0,
+        });
+
         // 1. Hero Elysium gently lifts & fades out as user scrolls down
         gsap.to('.elysium-content', {
           y: -90,
           scale: 0.92,
           autoAlpha: 0.15,
-          filter: 'blur(6px)',
           ease: 'none',
           scrollTrigger: {
             trigger: '.elysium-hero',
             start: 'top top',
             end: 'bottom top',
-            scrub: 1,
+            scrub: true,
           },
         });
 
-        // 2. Monochrome Quidditch Stadium zooms subtly in depth
-        gsap.fromTo(
-          '.quidditch-bg-img',
-          { scale: 1 },
-          {
-            scale: 1.14,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: '.quidditch-section',
-              start: 'top bottom',
-              end: 'bottom top',
-              scrub: 1.2,
-            },
-          }
-        );
+        // Pin Quidditch backdrop cleanly inside ScrollSmoother
+        ScrollTrigger.create({
+          trigger: '.quidditch-section',
+          start: 'top top',
+          end: 'bottom bottom',
+          pin: '.quidditch-sticky-bg',
+          pinSpacing: false,
+        });
 
-        // 3. Section header text animates while scrolling (tracks in & unblurs)
-        const headerTl = gsap.timeline({
+        // 2. Unified smooth GSAP ScrollTrigger timeline from Elysium -> Quidditch Header & Book
+        const bookEntranceTl = gsap.timeline({
+          defaults: { force3D: true },
           scrollTrigger: {
             trigger: '.quidditch-section',
-            start: 'top 92%',
-            end: 'top 18%',
-            scrub: 1,
+            start: 'top 90%',
+            end: 'top 15%',
+            scrub: true,
+            fastScrollEnd: true,
           },
         });
 
-        headerTl
+        bookEntranceTl
           .fromTo(
             '.section-kicker',
-            { autoAlpha: 0, y: 40, letterSpacing: '0.6em', filter: 'blur(8px)' },
-            {
-              autoAlpha: 1,
-              y: 0,
-              letterSpacing: '0.35em',
-              filter: 'blur(0px)',
-              duration: 0.5,
-              ease: 'power2.out',
-            },
+            { autoAlpha: 0, y: 28 },
+            { autoAlpha: 1, y: 0, duration: 0.35, ease: 'power2.out' },
             0
           )
           .fromTo(
             '.section-heading',
-            { autoAlpha: 0, y: 60, scale: 0.88, filter: 'blur(12px)' },
-            {
-              autoAlpha: 1,
-              y: 0,
-              scale: 1,
-              filter: 'blur(0px)',
-              duration: 0.65,
-              ease: 'power3.out',
-            },
-            0.15
+            { autoAlpha: 0, y: 38, scale: 0.94 },
+            { autoAlpha: 1, y: 0, scale: 1, duration: 0.45, ease: 'power3.out' },
+            0.08
           )
           .fromTo(
             '.section-desc',
-            { autoAlpha: 0, y: 40, filter: 'blur(8px)' },
-            {
-              autoAlpha: 1,
-              y: 0,
-              filter: 'blur(0px)',
-              duration: 0.55,
-              ease: 'power2.out',
-            },
-            0.3
-          );
-
-        // 4. Tom Riddle's Diary swoops visibly from top-left corner (small -> full size center)
-        const diaryTl = gsap.timeline({
-          scrollTrigger: {
-            trigger: '.quidditch-section',
-            start: 'top 98%',
-            end: 'top 4%',
-            scrub: 1.8,
-          },
-        });
-
-        diaryTl
-          .fromTo(
-            '.diary-flip-wrapper',
-            { autoAlpha: 0 },
-            { autoAlpha: 1, duration: 0.18, ease: 'power1.out' },
-            0
+            { autoAlpha: 0, y: 26 },
+            { autoAlpha: 1, y: 0, duration: 0.4, ease: 'power2.out' },
+            0.16
           )
           .fromTo(
             '.diary-flip-wrapper',
             {
-              x: '-35vw',
-              y: '-34vh',
-              rotation: -24,
-              scale: 0.2,
-              filter: 'blur(4px)',
+              autoAlpha: 0,
+              x: -80,
+              y: 80,
+              rotation: -6,
+              scale: 0.78,
             },
             {
+              autoAlpha: 1,
               x: 0,
               y: 0,
               rotation: 0,
               scale: 1,
-              filter: 'blur(0px)',
-              duration: 1,
-              ease: 'power2.inOut',
+              duration: 0.75,
+              ease: 'power3.out',
             },
-            0
+            0.12
           )
           .fromTo(
             '.left-slot',
-            { x: -35, scale: 0.6, autoAlpha: 0 },
-            { x: 0, scale: 1, autoAlpha: 1, duration: 0.3, ease: 'back.out(1.6)' },
-            0.72
+            { x: -24, scale: 0.8, autoAlpha: 0 },
+            { x: 0, scale: 1, autoAlpha: 1, duration: 0.28, ease: 'power2.out' },
+            0.65
           )
           .fromTo(
             '.right-slot',
-            { x: 35, scale: 0.6, autoAlpha: 0 },
-            { x: 0, scale: 1, autoAlpha: 1, duration: 0.3, ease: 'back.out(1.6)' },
-            0.72
+            { x: 24, scale: 0.8, autoAlpha: 0 },
+            { x: 0, scale: 1, autoAlpha: 1, duration: 0.28, ease: 'power2.out' },
+            0.65
           )
           .fromTo(
             '.diary-pagination-bar',
-            { y: 20, autoAlpha: 0 },
-            { y: 0, autoAlpha: 1, duration: 0.28, ease: 'power2.out' },
-            0.78
+            { y: 16, autoAlpha: 0 },
+            { y: 0, autoAlpha: 1, duration: 0.25, ease: 'power2.out' },
+            0.7
           );
+
+        return () => smoother.kill();
       });
 
       mm.add('(prefers-reduced-motion: reduce)', () => {
@@ -282,331 +341,329 @@ export default function Home() {
     }
   };
 
-  const launchWandWhirlTrail = (centerX, centerY, radiusX, radiusY, duration = 0.64) => {
+  const spawnRevealNode = (x, y, maxRadius = 210, duration = 1.25) => {
+    const maskGroup = burnMaskGroupRef.current;
+    if (!maskGroup) return;
+
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const hole = document.createElementNS(svgNS, 'circle');
+    hole.setAttribute('cx', x);
+    hole.setAttribute('cy', y);
+    hole.setAttribute('r', '0');
+    hole.setAttribute('fill', 'url(#softMaskBrush)');
+    maskGroup.appendChild(hole);
+
+    gsap.to(hole, {
+      attr: { r: maxRadius },
+      duration,
+      ease: 'power2.out',
+    });
+  };
+
+  const spawnSpellEmbers = (x, y, count = 2) => {
     const stage = patronusStageRef.current;
     if (!stage) return;
 
-    const svgNS = 'http://www.w3.org/2000/svg';
-    stage.innerHTML = '';
+    for (let i = 0; i < count; i++) {
+      const ember = document.createElement('div');
+      ember.className = 'patronus-spark';
+      stage.appendChild(ember);
 
-    const svg = document.createElementNS(svgNS, 'svg');
-    svg.setAttribute('class', 'patronus-svg');
-    svg.setAttribute('viewBox', `0 0 ${window.innerWidth} ${window.innerHeight}`);
-
-    // Full ellipse path around the LUMOS button starting from right (angle 0)
-    const d = [
-      `M ${centerX + radiusX} ${centerY}`,
-      `A ${radiusX} ${radiusY} 0 1 1 ${centerX - radiusX} ${centerY}`,
-      `A ${radiusX} ${radiusY} 0 1 1 ${centerX + radiusX} ${centerY}`,
-    ].join(' ');
-
-    const whirlPath = document.createElementNS(svgNS, 'path');
-    whirlPath.setAttribute('d', d);
-    whirlPath.setAttribute('class', 'wand-whirl-path');
-    svg.appendChild(whirlPath);
-    stage.appendChild(svg);
-
-    const len = whirlPath.getTotalLength();
-    gsap.set(whirlPath, {
-      strokeDasharray: `${len * 0.38} ${len}`,
-      strokeDashoffset: len * 0.38,
-      opacity: 0,
-    });
-
-    gsap.timeline()
-      .to(whirlPath, { opacity: 0.85, duration: 0.14, ease: 'power1.out' }, 0)
-      .to(whirlPath, { strokeDashoffset: -len * 0.95, duration, ease: 'power1.inOut' }, 0)
-      .to(whirlPath, { opacity: 0, duration: 0.22, ease: 'power2.out' }, duration - 0.16);
-
-    // Emit trailing silver-blue glitters along the oval whirl path
-    const whirlGlitterCount = 34;
-    for (let i = 0; i < whirlGlitterCount; i++) {
-      const glitter = document.createElement('div');
-      glitter.className = i % 3 === 0 ? 'patronus-glitter is-star' : 'patronus-glitter';
-      stage.appendChild(glitter);
-
-      const pt = whirlPath.getPointAtLength((i / whirlGlitterCount) * len);
-      const spreadX = (Math.random() - 0.5) * 34;
-      const spreadY = (Math.random() - 0.5) * 34 + 10;
-      const delay = (i / whirlGlitterCount) * (duration * 0.92);
-      const startScale = Math.random() * 0.85 + 0.45;
-
-      gsap.fromTo(
-        glitter,
-        {
-          x: pt.x,
-          y: pt.y,
-          scale: startScale,
-          rotation: Math.random() * 180,
-          opacity: 0,
-        },
-        {
-          x: pt.x + spreadX,
-          y: pt.y + spreadY,
-          scale: 0,
-          rotation: '+=90',
-          duration: 0.68,
-          delay,
-          ease: 'power2.out',
-          keyframes: [
-            { opacity: 0.95, duration: 0.12 },
-            { opacity: 0.7, duration: 0.22 },
-            { opacity: 0, duration: 0.34 },
-          ],
-        }
-      );
-    }
-  };
-
-  const launchPatronusCharm = () => {
-    const stage = patronusStageRef.current;
-    const tipEl = wandTipRef.current;
-    if (!stage || !tipEl) return;
-
-    const tipRect = tipEl.getBoundingClientRect();
-    const startX = tipRect.left + tipRect.width / 2;
-    const startY = tipRect.top + tipRect.height / 2;
-    const endX = Math.max(18, window.innerWidth * 0.045);
-    const endY = Math.max(18, window.innerHeight * 0.055);
-
-    // Control point creates a graceful upward-left Expecto Patronum arc
-    const ctrlX = startX * 0.42 + endX * 0.58 - window.innerWidth * 0.08;
-    const ctrlY = startY * 0.28 + endY * 0.72 + window.innerHeight * 0.06;
-
-    const svgNS = 'http://www.w3.org/2000/svg';
-    stage.innerHTML = '';
-
-    const svg = document.createElementNS(svgNS, 'svg');
-    svg.setAttribute('class', 'patronus-svg');
-    svg.setAttribute('viewBox', `0 0 ${window.innerWidth} ${window.innerHeight}`);
-
-    const defs = document.createElementNS(svgNS, 'defs');
-    const filter = document.createElementNS(svgNS, 'filter');
-    filter.setAttribute('id', 'patronus-glow-filter');
-    filter.setAttribute('x', '-40%');
-    filter.setAttribute('y', '-40%');
-    filter.setAttribute('width', '180%');
-    filter.setAttribute('height', '180%');
-    const blur = document.createElementNS(svgNS, 'feGaussianBlur');
-    blur.setAttribute('stdDeviation', '9');
-    blur.setAttribute('result', 'coloredBlur');
-    filter.appendChild(blur);
-    defs.appendChild(filter);
-    svg.appendChild(defs);
-
-    const pathD = `M ${startX} ${startY} Q ${ctrlX} ${ctrlY} ${endX} ${endY}`;
-
-    const mistPath = document.createElementNS(svgNS, 'path');
-    mistPath.setAttribute('d', pathD);
-    mistPath.setAttribute('class', 'patronus-mist-path');
-    mistPath.setAttribute('filter', 'url(#patronus-glow-filter)');
-
-    const corePath = document.createElementNS(svgNS, 'path');
-    corePath.setAttribute('d', pathD);
-    corePath.setAttribute('class', 'patronus-core-path');
-
-    svg.appendChild(mistPath);
-    svg.appendChild(corePath);
-    stage.appendChild(svg);
-
-    const orb = document.createElement('div');
-    orb.className = 'patronus-orb';
-    stage.appendChild(orb);
-
-    const pathLen = corePath.getTotalLength();
-    gsap.set([mistPath, corePath], {
-      strokeDasharray: pathLen,
-      strokeDashoffset: pathLen,
-      opacity: 1,
-    });
-
-    const progress = { t: 0 };
-    const tl = gsap.timeline();
-
-    // Stream shoots from wand tip to top-left corner
-    tl.to([mistPath, corePath], {
-      strokeDashoffset: 0,
-      duration: 0.62,
-      ease: 'power2.inOut',
-    }, 0);
-
-    tl.to(progress, {
-      t: 1,
-      duration: 0.62,
-      ease: 'power2.inOut',
-      onUpdate: () => {
-        const pt = corePath.getPointAtLength(progress.t * pathLen);
-        gsap.set(orb, {
-          x: pt.x,
-          y: pt.y,
-          scale: 0.7 + progress.t * 1.15,
-          opacity: 1,
-        });
-      },
-    }, 0);
-
-    // Emit abundant ethereal silver-blue Patronus glitters & sparks along the arc
-    const sparkCount = 48;
-    for (let i = 0; i < sparkCount; i++) {
-      const spark = document.createElement('div');
-      spark.className = i % 4 === 0 ? 'patronus-glitter is-star' : 'patronus-spark';
-      stage.appendChild(spark);
-
-      const t = i / sparkCount;
-      const pt = corePath.getPointAtLength(t * pathLen);
-      const jitterX = (Math.random() - 0.5) * 16;
-      const jitterY = (Math.random() - 0.5) * 16;
-      const driftX = (Math.random() - 0.65) * 85;
+      const driftX = (Math.random() - 0.5) * 85;
       const driftY = (Math.random() - 0.65) * 85;
-      const delay = t * 0.54;
 
       gsap.fromTo(
-        spark,
+        ember,
         {
-          x: pt.x + jitterX,
-          y: pt.y + jitterY,
-          scale: Math.random() * 0.95 + 0.45,
-          rotation: Math.random() * 180,
+          x: x + (Math.random() - 0.5) * 14,
+          y: y + (Math.random() - 0.5) * 14,
+          scale: Math.random() * 0.75 + 0.4,
           opacity: 0,
         },
         {
-          x: pt.x + jitterX + driftX,
-          y: pt.y + jitterY + driftY,
+          x: x + driftX,
+          y: y + driftY,
           scale: 0,
-          rotation: '+=120',
-          duration: 0.78,
-          delay,
+          duration: 0.9 + Math.random() * 0.35,
           ease: 'power2.out',
           keyframes: [
-            { opacity: 1, duration: 0.14 },
-            { opacity: 0.75, duration: 0.24 },
-            { opacity: 0, duration: 0.4 },
+            { opacity: 0.85, duration: 0.18 },
+            { opacity: 0.55, duration: 0.32 },
+            { opacity: 0, duration: 0.45 },
           ],
+          onComplete: () => {
+            ember.remove();
+          },
         }
       );
     }
-
-    // Dissolve the trail into silver mist after hitting top-left corner
-    tl.to([mistPath, corePath], {
-      opacity: 0,
-      duration: 0.45,
-      ease: 'power2.out',
-    }, 0.52);
-
-    tl.to(orb, {
-      scale: 3.4,
-      opacity: 0,
-      duration: 0.45,
-      ease: 'power2.out',
-    }, 0.56);
   };
 
   const castLumos = () => {
     if (spellCast || wandActive) return;
 
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReduced) {
+      setVeilActive(true);
+      setSpellCast(true);
+      return;
+    }
+
     playSilverLumosSound();
     setWandActive(true);
+    setVeilActive(true);
 
     const btnEl = lumosBtnRef.current;
+    const overlayEl = lumosOverlayRef.current;
+    const veilSvgEl = lumosVeilSvgRef.current;
     const wandEl = wandActorRef.current;
+    const elderGroupEl = elderGroupRef.current;
+    const morphEl = morphShapeRef.current;
+    const silhouetteEl = silhouetteRef.current;
+    const artEl = artLayersRef.current;
+    const tipGroupEl = tipGlowGroupRef.current;
+    const tipCoronaEl = tipCoronaRef.current;
+    const tipAnchorEl = tipAnchorRef.current;
 
-    if (btnEl && wandEl) {
+    if (!btnEl || !wandEl || !elderGroupEl || !morphEl || !silhouetteEl || !artEl) {
+      setSpellCast(true);
+      return;
+    }
+
+    if (introCtxRef.current) {
+      introCtxRef.current.revert();
+    }
+
+    introCtxRef.current = gsap.context(() => {
       const btnRect = btnEl.getBoundingClientRect();
-      const wandW = wandEl.offsetWidth || 380;
-      const wandH = wandEl.offsetHeight || 380;
-      const btnCenterX = btnRect.left + btnRect.width / 2;
-      const btnCenterY = btnRect.top + btnRect.height / 2;
-      const baseLeft = btnCenterX - wandW * 0.055;
-      const baseTop = btnCenterY - wandH * 0.03;
-      const radiusX = Math.min(140, Math.max(96, btnRect.width * 0.58));
-      const radiusY = Math.max(56, btnRect.height * 0.95);
 
-      const swirlState = { angle: 0, scaleR: 0 };
+      // Center the Elder Wand actor in the viewport before measuring screen CTM
+      gsap.set(wandEl, {
+        left: '50%',
+        top: '50%',
+        xPercent: -50,
+        yPercent: -50,
+        x: 0,
+        y: 0,
+        rotation: 0,
+        scale: 1,
+        autoAlpha: 1,
+      });
+
+      const pillPathD = buildPillPathInLocalCoords(btnRect, elderGroupEl);
+      morphEl.setAttribute('d', pillPathD);
+
+      gsap.set(morphEl, { autoAlpha: 1 });
+      gsap.set(artEl, { autoAlpha: 0 });
+      gsap.set(tipGroupEl, { autoAlpha: 0, scale: 0.2, transformOrigin: '0px 0px' });
+
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const maxDiag = Math.hypot(vw, vh) * 1.45;
+
+      // Measure wand center and tip offset once before animation to avoid per-frame getBoundingClientRect()
+      const wandRect = wandEl.getBoundingClientRect();
+      const tipRect = tipAnchorEl ? tipAnchorEl.getBoundingClientRect() : null;
+      const wandCenterX = wandRect.left + wandRect.width / 2;
+      const wandCenterY = wandRect.top + wandRect.height / 2;
+      const tipOffsetX = tipRect ? tipRect.left + tipRect.width / 2 - wandCenterX : 0;
+      const tipOffsetY = tipRect ? tipRect.top + tipRect.height / 2 - wandCenterY : 0;
+
+      const getTipScreenPos = () => {
+        const wx = Number(gsap.getProperty(wandEl, 'x')) || 0;
+        const wy = Number(gsap.getProperty(wandEl, 'y')) || 0;
+        const rad = ((Number(gsap.getProperty(wandEl, 'rotation')) || 0) * Math.PI) / 180;
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+        return {
+          tx: wandCenterX + wx + (tipOffsetX * cos - tipOffsetY * sin),
+          ty: wandCenterY + wy + (tipOffsetX * sin + tipOffsetY * cos),
+        };
+      };
+
+      let lastTipX = null;
+      let lastTipY = null;
+
       const tl = gsap.timeline();
 
-      // 1. Elder Wand sweeps in to the edge of the LUMOS button
-      tl.fromTo(
-        wandEl,
-        {
-          left: window.innerWidth + 40,
-          top: window.innerHeight + 40,
-          rotation: 14,
-          scale: 0.92,
-          opacity: 0,
-        },
-        {
-          left: baseLeft + radiusX,
-          top: baseTop,
-          rotation: -10,
-          scale: 1.05,
-          opacity: 1,
-          duration: 0.42,
-          ease: 'power3.out',
-        }
-      );
-
-      // 2. Beat 1: Wand flicks in a full circle whirl around the LUMOS button (tip unlit)
-      tl.call(() => launchWandWhirlTrail(btnCenterX, btnCenterY, radiusX, radiusY, 0.64), null, 0.42);
-
+      // 1. Fade out overlay chrome & button text, leaving the SVG veil & morphing pill
       tl.to(
-        swirlState,
+        ['.lumos-symbol-wrap', '.lumos-hint', '.lumos-btn-text', '.lumos-btn-spark'],
         {
-          angle: Math.PI * 2.15,
-          duration: 0.64,
-          ease: 'power1.inOut',
-          keyframes: [
-            { scaleR: 1, duration: 0.1 },
-            { scaleR: 1, duration: 0.38 },
-            { scaleR: 0, duration: 0.16 },
-          ],
-          onUpdate: () => {
-            const offsetX = Math.cos(swirlState.angle) * radiusX * swirlState.scaleR;
-            const offsetY = Math.sin(swirlState.angle) * radiusY * swirlState.scaleR;
-            const wristTilt = -14 + Math.sin(swirlState.angle) * 20;
-            gsap.set(wandEl, {
-              left: baseLeft + offsetX,
-              top: baseTop + offsetY,
-              rotation: wristTilt,
-            });
-          },
-        },
-        0.42
-      );
-
-      // 3. Beat 2: Wand settles on LUMOS and a little light glows at the tip
-      tl.set(wandEl, { left: baseLeft, top: baseTop, rotation: -14 }, 1.08);
-      tl.call(() => setIgnited(true), null, 1.1);
-
-      // 4. Beat 3: After the little light glows, Expecto Patronum shoots to top-left corner
-      tl.call(() => launchPatronusCharm(), null, 1.52);
-
-      // 5. Top-left flash & wave bloom as the charm arrives
-      tl.call(() => setFlashed(true), null, 1.96);
-
-      // 6. Wand vanishes gracefully
-      tl.to(
-        wandEl,
-        {
-          opacity: 0,
-          x: 45,
-          y: 70,
-          scale: 0.86,
-          rotation: -8,
-          duration: 0.5,
+          autoAlpha: 0,
+          duration: 0.32,
           ease: 'power2.out',
         },
-        1.98
-      );
+        0
+      )
+        .to(
+          overlayEl,
+          {
+            backgroundColor: 'rgba(0, 0, 0, 0)',
+            backdropFilter: 'blur(0px)',
+            duration: 0.45,
+            ease: 'power2.out',
+          },
+          0
+        )
+        .set(btnEl, { autoAlpha: 0 }, 0.04)
 
-      // 7. Darkness lifts away completely, revealing the landing page
-      tl.call(() => setSpellCast(true), null, 2.42);
-    } else {
-      setTimeout(() => setIgnited(true), 420);
-      setTimeout(() => launchPatronusCharm(), 480);
-      setTimeout(() => setFlashed(true), 920);
-      setTimeout(() => setWandVanished(true), 980);
-      setTimeout(() => setSpellCast(true), 1420);
-    }
+        // 2. Morph the LUMOS pill button smoothly into the Elder Wand silhouette
+        .to(
+          morphEl,
+          {
+            morphSVG: {
+              shape: silhouetteEl,
+              type: 'rotational',
+              smooth: 'auto',
+            },
+            duration: 0.95,
+            ease: 'power3.inOut',
+          },
+          0.05
+        )
+
+        // 3. Crossfade from morphed silhouette to full detailed Elder Wand SVG
+        .to(
+          artEl,
+          {
+            autoAlpha: 1,
+            duration: 0.45,
+            ease: 'power2.out',
+          },
+          0.65
+        )
+        .to(
+          morphEl,
+          {
+            autoAlpha: 0,
+            duration: 0.36,
+            ease: 'power2.out',
+          },
+          0.7
+        )
+
+        // 4. Realistic Circular Lumos tip ignition + gentle breathing corona
+        .to(
+          tipGroupEl,
+          {
+            autoAlpha: 1,
+            scale: 1,
+            duration: 0.62,
+            ease: 'back.out(1.4)',
+          },
+          1.05
+        )
+        .to(
+          tipCoronaEl,
+          {
+            scale: 1.2,
+            opacity: 0.9,
+            duration: 0.72,
+            repeat: 5,
+            yoyo: true,
+            ease: 'sine.inOut',
+            transformOrigin: '0px 0px',
+          },
+          1.15
+        )
+
+        // Initial soft circular mask reveal right at the wand tip
+        .call(
+          () => {
+            if (!tipAnchorEl) return;
+            const { tx, ty } = getTipScreenPos();
+            lastTipX = tx;
+            lastTipY = ty;
+            spawnRevealNode(tx, ty, 190, 1.15);
+            spawnSpellEmbers(tx, ty, 4);
+          },
+          null,
+          1.48
+        )
+
+        // 5. Smooth curved MotionPath wand movement ("here and there") revealing the page softly
+        .to(
+          wandEl,
+          {
+            motionPath: {
+              path: [
+                { x: -vw * 0.2, y: -vh * 0.14 },
+                { x: vw * 0.17, y: -vh * 0.19 },
+                { x: -vw * 0.15, y: vh * 0.13 },
+                { x: vw * 0.21, y: vh * 0.09 },
+                { x: 0, y: -vh * 0.04 },
+              ],
+              curviness: 1.85,
+            },
+            duration: 3.25,
+            ease: 'power3.inOut',
+            onUpdate: () => {
+              if (!tipAnchorEl) return;
+              const { tx, ty } = getTipScreenPos();
+
+              if (lastTipX === null || Math.hypot(tx - lastTipX, ty - lastTipY) >= 48) {
+                lastTipX = tx;
+                lastTipY = ty;
+                spawnRevealNode(tx, ty, 210 + Math.random() * 45, 1.25);
+                spawnSpellEmbers(tx, ty, 2);
+              }
+            },
+          },
+          1.6
+        )
+
+        // Gentle wrist tilt synchronized with the curved spell sweep
+        .to(
+          wandEl,
+          {
+            keyframes: [
+              { rotation: -12, duration: 0.65, ease: 'sine.inOut' },
+              { rotation: 14, duration: 0.8, ease: 'sine.inOut' },
+              { rotation: -15, duration: 0.75, ease: 'sine.inOut' },
+              { rotation: 10, duration: 0.65, ease: 'sine.inOut' },
+              { rotation: -4, duration: 0.4, ease: 'sine.out' },
+            ],
+          },
+          1.6
+        )
+
+        // 6. Smooth grand radial mask expansion revealing the full site
+        .call(
+          () => {
+            spawnRevealNode(vw * 0.5, vh * 0.48, maxDiag, 1.35);
+          },
+          null,
+          4.65
+        )
+
+        // 7. Wand vanishes gracefully & site opens
+        .to(
+          wandEl,
+          {
+            autoAlpha: 0,
+            y: '+=42',
+            scale: 0.86,
+            rotation: 8,
+            duration: 0.7,
+            ease: 'power2.out',
+          },
+          5.05
+        )
+        .call(() => setSpellCast(true), null, 5.45)
+        .to(
+          veilSvgEl,
+          {
+            autoAlpha: 0,
+            duration: 0.6,
+            ease: 'power2.out',
+          },
+          5.7
+        );
+    }, pageRef);
   };
 
   return (
@@ -615,15 +672,53 @@ export default function Home() {
       <SnitchCursor active={spellCast} />
 
       {/* =========================================================
+          Smooth Feathered Mask Veil (Reveals parts softly as wand moves)
+          ========================================================= */}
+      {!spellCast && (
+        <svg
+          ref={lumosVeilSvgRef}
+          className="lumos-veil-svg"
+          aria-hidden="true"
+        >
+          <defs>
+            <radialGradient id="lumosVeilGrad" cx="50%" cy="50%" r="72%">
+              <stop offset="0%" stopColor="rgba(16, 16, 18, 0.94)" />
+              <stop offset="100%" stopColor="rgba(2, 2, 4, 0.99)" />
+            </radialGradient>
+
+            <radialGradient id="softMaskBrush" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#000000" stopOpacity="1" />
+              <stop offset="52%" stopColor="#000000" stopOpacity="0.92" />
+              <stop offset="80%" stopColor="#000000" stopOpacity="0.45" />
+              <stop offset="100%" stopColor="#000000" stopOpacity="0" />
+            </radialGradient>
+
+            <mask id="lumos-burn-mask">
+              <rect width="100%" height="100%" fill="white" />
+              <g ref={burnMaskGroupRef} />
+            </mask>
+          </defs>
+
+          <rect
+            width="100%"
+            height="100%"
+            fill="url(#lumosVeilGrad)"
+            mask="url(#lumos-burn-mask)"
+          />
+        </svg>
+      )}
+
+      {/* =========================================================
           Monochrome Lumos Intro Spell Gate (Initial Blurred State)
           ========================================================= */}
       <div
+        ref={lumosOverlayRef}
         className={`lumos-overlay ${spellCast ? 'spell-cast' : ''}`}
         onClick={castLumos}
       >
         <div className="lumos-symbol-wrap">
           <img
-            src="/hallows.png"
+            src="/hallows.webp"
             alt="Deathly Hallows Symbol"
             className="hallows-symbol"
             draggable="false"
@@ -631,6 +726,7 @@ export default function Home() {
         </div>
 
         <button
+          type="button"
           ref={lumosBtnRef}
           className="lumos-btn"
           aria-label="Cast Lumos Spell"
@@ -647,49 +743,49 @@ export default function Home() {
         <p className="lumos-hint">"Whisper the incantation to unveil the castle..."</p>
       </div>
 
-      {/* Elder Wand Container & Actor */}
+      {/* Elder Wand Container & Inline Morphable SVG Actor */}
       {!spellCast && (
         <div className="wand-container">
-          <div
-            ref={wandActorRef}
-            className={`wand-actor ${wandActive ? 'wand-strike' : ''} ${
-              wandVanished ? 'wand-vanish' : ''
-            }`}
-          >
-            <img
-              src="/wand.png"
-              alt="The Elder Wand"
-              className="wand-img"
-              draggable="false"
+          <div ref={wandActorRef} className="wand-actor">
+            <ElderWandSvg
+              elderGroupRef={elderGroupRef}
+              morphShapeRef={morphShapeRef}
+              silhouetteRef={silhouetteRef}
+              artLayersRef={artLayersRef}
+              tipGlowGroupRef={tipGlowGroupRef}
+              tipCoreRef={tipCoreRef}
+              tipCoronaRef={tipCoronaRef}
+              tipAnchorRef={tipAnchorRef}
             />
-            <div ref={wandTipRef} className={`wand-tip-glow ${ignited ? 'ignite' : ''}`} />
           </div>
         </div>
       )}
 
-      {/* Expecto Patronum Charm Stream Stage (Wand Tip -> Top-Left Corner) */}
+      {/* Silver-Blue Starlight Embers Stage */}
       {!spellCast && <div ref={patronusStageRef} className="patronus-stage" aria-hidden="true" />}
 
-      {/* Pure White/Silver Spell Flash & Wave */}
-      <div className={`spell-flash ${flashed ? 'active' : ''}`} />
-      <div className={`spell-wave ${flashed ? 'expand' : ''}`} />
-
       {/* =========================================================
-          Main Scrollable Page Shell
+          Main Scrollable Page Shell (GSAP ScrollSmoother)
           ========================================================= */}
-      <div className={`page-shell ${spellCast ? 'revealed' : 'initial-blur'}`}>
+      <div id="smooth-wrapper">
+        <div id="smooth-content">
+          <div className={`page-shell ${spellCast ? 'revealed' : veilActive ? '' : 'initial-blur'}`}>
         {/* Section 1: Hogsmeade Express Video & Elysium Hero */}
         <section className="elysium-hero">
           <video
+            ref={heroVideoRef}
             className="hero-bg-video"
             autoPlay
             loop
             muted
             playsInline
-            preload="auto"
-            poster="/background.jpg"
+            preload="metadata"
+            disablePictureInPicture
+            disableRemotePlayback
+            poster="/background.webp"
           >
-            <source src="/hero-bg.mp4" type="video/mp4" />
+            <source src="/hero-bg.webm" type="video/webm" />
+            <source src="/hero-bg-opt.mp4" type="video/mp4" />
           </video>
           <div className="vignette-overlay" />
           <div className="lantern-halo" />
@@ -700,13 +796,7 @@ export default function Home() {
               ✦ Hogwarts Litfest MMXXVI ✦
             </div>
 
-            <h1 className="elysium-title" aria-label="Elysium">
-              {letters.map((char, index) => (
-                <span key={index} className="letter">
-                  {char}
-                </span>
-              ))}
-            </h1>
+            <ElysiumLogoSvg active={spellCast} />
 
             <div className="elysium-divider">
               <span className="divider-line" />
@@ -755,6 +845,8 @@ export default function Home() {
             "Mischief Managed" • Elysium Litfest MMXXVI
           </p>
         </footer>
+          </div>
+        </div>
       </div>
     </div>
   );

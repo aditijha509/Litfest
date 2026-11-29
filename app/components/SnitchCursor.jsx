@@ -32,7 +32,27 @@ export default function SnitchCursor({ active }) {
     const rightWing = rightWingRef.current;
     if (!snitchEl || !leftWing || !rightWing) return;
 
+    const cleanups = [];
+
     const ctx = gsap.context(() => {
+      const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const pos = { x: window.innerWidth * 0.5, y: window.innerHeight * 0.35 };
+
+      if (prefersReduced) {
+        gsap.set(snitchEl, { autoAlpha: 1, scale: 1, x: pos.x, y: pos.y, rotation: 0 });
+        if (isPointerFine) {
+          const setX = gsap.quickSetter(snitchEl, 'x', 'px');
+          const setY = gsap.quickSetter(snitchEl, 'y', 'px');
+          const handleMove = (e) => {
+            setX(e.clientX);
+            setY(e.clientY);
+          };
+          window.addEventListener('mousemove', handleMove, { passive: true });
+          cleanups.push(() => window.removeEventListener('mousemove', handleMove));
+        }
+        return;
+      }
+
       // Rapid wing flapping around each wing's socket on the orb
       gsap.to(leftWing, {
         rotation: -28,
@@ -52,8 +72,7 @@ export default function SnitchCursor({ active }) {
         ease: 'sine.inOut',
       });
 
-      const pos = { x: window.innerWidth * 0.5, y: window.innerHeight * 0.35 };
-      const target = { x: window.innerWidth * 0.5, y: window.innerHeight * 0.35 };
+      const target = { x: pos.x, y: pos.y };
       let time = 0;
       let lastTapTime = 0;
 
@@ -65,46 +84,41 @@ export default function SnitchCursor({ active }) {
       );
 
       if (isPointerFine) {
-        // Desktop: follow mouse cursor 1:1 with aerodynamic banking
+        // Desktop: follow mouse cursor with reused quickTo tweens and aerodynamic banking
+        const xTo = gsap.quickTo(snitchEl, 'x', { duration: 0.22, ease: 'power3.out' });
+        const yTo = gsap.quickTo(snitchEl, 'y', { duration: 0.22, ease: 'power3.out' });
+        const rotTo = gsap.quickTo(snitchEl, 'rotation', { duration: 0.28, ease: 'power3.out' });
+        let lastX = pos.x;
+        let settleTimer;
+
         const handleMove = (e) => {
-          target.x = e.clientX;
-          target.y = e.clientY;
+          const dx = e.clientX - lastX;
+          lastX = e.clientX;
+          xTo(e.clientX);
+          yTo(e.clientY);
+          rotTo(Math.max(-24, Math.min(24, dx * 0.6)));
+          clearTimeout(settleTimer);
+          settleTimer = setTimeout(() => rotTo(0), 120);
         };
 
         const handleDown = () => {
-          gsap.to(snitchEl, { scale: 0.85, duration: 0.1, yoyo: true, repeat: 1 });
+          gsap.to(snitchEl, { scale: 0.85, duration: 0.1, yoyo: true, repeat: 1, overwrite: 'auto' });
         };
 
-        window.addEventListener('mousemove', handleMove);
-        window.addEventListener('mousedown', handleDown);
+        window.addEventListener('mousemove', handleMove, { passive: true });
+        window.addEventListener('mousedown', handleDown, { passive: true });
 
-        const tick = () => {
-          time += 0.08;
-          const dx = target.x - pos.x;
-          const dy = target.y - pos.y;
-
-          pos.x += dx * 0.18;
-          pos.y += dy * 0.18;
-
-          const hoverY = Math.sin(time) * 3.5;
-          const bankAngle = Math.max(-24, Math.min(24, dx * 0.38));
-
-          gsap.set(snitchEl, {
-            x: pos.x,
-            y: pos.y + hoverY,
-            rotation: bankAngle,
-          });
-        };
-
-        gsap.ticker.add(tick);
-
-        return () => {
+        cleanups.push(() => {
+          clearTimeout(settleTimer);
           window.removeEventListener('mousemove', handleMove);
           window.removeEventListener('mousedown', handleDown);
-          gsap.ticker.remove(tick);
-        };
+        });
       } else {
         // Mobile / Touch: graceful autonomous patrol + swoop to any tap!
+        const setX = gsap.quickSetter(snitchEl, 'x', 'px');
+        const setY = gsap.quickSetter(snitchEl, 'y', 'px');
+        const setRot = gsap.quickSetter(snitchEl, 'rotation', 'deg');
+
         const handleTouch = (e) => {
           const touch = e.touches?.[0] || e;
           if (touch && typeof touch.clientX === 'number') {
@@ -114,7 +128,7 @@ export default function SnitchCursor({ active }) {
             gsap.fromTo(
               snitchEl,
               { scale: 1.25 },
-              { scale: 1, duration: 0.35, ease: 'back.out(1.7)' }
+              { scale: 1, duration: 0.35, ease: 'back.out(1.7)', overwrite: 'auto' }
             );
           }
         };
@@ -143,25 +157,24 @@ export default function SnitchCursor({ active }) {
           const hoverY = Math.sin(time * 3) * 4;
           const bankAngle = Math.max(-26, Math.min(26, dx * 0.32));
 
-          gsap.set(snitchEl, {
-            x: pos.x,
-            y: pos.y + hoverY,
-            rotation: bankAngle,
-          });
+          setX(pos.x);
+          setY(pos.y + hoverY);
+          setRot(bankAngle);
         };
 
         gsap.ticker.add(tickMobile);
 
-        return () => {
+        cleanups.push(() => {
           window.removeEventListener('touchstart', handleTouch);
           window.removeEventListener('pointerdown', handleTouch);
           gsap.ticker.remove(tickMobile);
-        };
+        });
       }
     }, snitchRef);
 
     return () => {
       document.body.classList.remove('snitch-cursor-active');
+      cleanups.forEach((fn) => fn());
       ctx.revert();
     };
   }, [active, isPointerFine]);
@@ -177,20 +190,20 @@ export default function SnitchCursor({ active }) {
       <div className="snitch-cursor-aura" />
       <img
         ref={leftWingRef}
-        src="/snitch-wing-left.png"
+        src="/snitch-wing-left.webp"
         alt=""
         className="snitch-layer snitch-wing-left"
         draggable="false"
       />
       <img
         ref={rightWingRef}
-        src="/snitch-wing-right.png"
+        src="/snitch-wing-right.webp"
         alt=""
         className="snitch-layer snitch-wing-right"
         draggable="false"
       />
       <img
-        src="/snitch-orb.png"
+        src="/snitch-orb.webp"
         alt=""
         className="snitch-layer snitch-orb-img"
         draggable="false"

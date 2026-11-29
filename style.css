@@ -660,7 +660,7 @@ body.snitch-cursor-active * {
   inset: -4%;
   width: 108%;
   height: 108%;
-  background: url('./public/quidditch-bg.jpg') center center / cover no-repeat;
+  background: url('./public/quidditch-bg.webp') center center / cover no-repeat;
   filter: grayscale(82%) sepia(18%) contrast(1.2) brightness(0.58);
   will-change: transform;
 }

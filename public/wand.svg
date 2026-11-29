@@ -1,0 +1,456 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  <defs>
+    
+    <filter id="studioShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="3" dy="7" stdDeviation="5" flood-color="#140904" flood-opacity="0.26" />
+      <feDropShadow dx="1" dy="2" stdDeviation="1.5" flood-color="#0a0402" flood-opacity="0.22" />
+    </filter>
+
+    
+    <filter id="realisticWood" x="-5%" y="-10%" width="110%" height="120%">
+      
+      <feTurbulence type="fractalNoise" baseFrequency="0.011 0.24" numOctaves="4" seed="14" result="grain" />
+      
+      <feDiffuseLighting in="grain" surfaceScale="2.4" diffuseConstant="1.15" lighting-color="#fff0dc" result="diffuse">
+        <feDistantLight azimuth="235" elevation="48" />
+      </feDiffuseLighting>
+      
+      <feSpecularLighting in="grain" surfaceScale="1.8" specularConstant="0.28" specularExponent="24" lighting-color="#ffdfc0" result="spec">
+        <feDistantLight azimuth="225" elevation="52" />
+      </feSpecularLighting>
+      
+      <feComposite in="SourceGraphic" in2="diffuse" operator="arithmetic" k1="1.18" k2="0.08" k3="0" k4="0" result="litWood" />
+      
+      <feComposite in="spec" in2="SourceAlpha" operator="in" result="clippedSpec" />
+      <feComposite in="litWood" in2="clippedSpec" operator="arithmetic" k1="0" k2="1" k3="0.65" k4="0" result="finalWood" />
+      <feComposite in="finalWood" in2="SourceAlpha" operator="in" />
+    </filter>
+
+    
+    <filter id="carvedBark" x="-8%" y="-12%" width="116%" height="124%">
+      
+      <feTurbulence type="turbulence" baseFrequency="0.045" numOctaves="3" seed="9" result="edgeNoise" />
+      <feDisplacementMap in="SourceGraphic" in2="edgeNoise" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="warped" />
+      
+      <feTurbulence type="fractalNoise" baseFrequency="0.11" numOctaves="4" seed="23" result="barkNoise" />
+      <feDiffuseLighting in="barkNoise" surfaceScale="3.2" diffuseConstant="1.1" lighting-color="#f7dfc6" result="barkLight">
+        <feDistantLight azimuth="230" elevation="42" />
+      </feDiffuseLighting>
+      <feSpecularLighting in="barkNoise" surfaceScale="2.4" specularConstant="0.32" specularExponent="18" lighting-color="#d8a882" result="barkSpec">
+        <feDistantLight azimuth="220" elevation="46" />
+      </feSpecularLighting>
+      <feComposite in="warped" in2="barkLight" operator="arithmetic" k1="1.22" k2="0.05" k3="0" k4="0" result="litBark" />
+      <feComposite in="barkSpec" in2="warped" operator="in" result="clippedBarkSpec" />
+      <feComposite in="litBark" in2="clippedBarkSpec" operator="arithmetic" k1="0" k2="1" k3="0.55" k4="0" result="combined" />
+      <feComposite in="combined" in2="warped" operator="in" />
+    </filter>
+
+    
+    <filter id="agedBone" x="-5%" y="-10%" width="110%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06 0.14" numOctaves="4" seed="5" result="boneNoise" />
+      <feDiffuseLighting in="boneNoise" surfaceScale="1.1" diffuseConstant="1.08" lighting-color="#fffaf0" result="boneLight">
+        <feDistantLight azimuth="235" elevation="55" />
+      </feDiffuseLighting>
+      <feComposite in="SourceGraphic" in2="boneLight" operator="arithmetic" k1="1.05" k2="0.05" k3="0" k4="0" result="texturedBone" />
+      <feComposite in="texturedBone" in2="SourceAlpha" operator="in" />
+    </filter>
+
+    
+    <filter id="softBlur" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="1.6" />
+    </filter>
+    <filter id="microBlur" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="0.65" />
+    </filter>
+
+    
+    <linearGradient id="shaftCylGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#2c170d" />
+      <stop offset="14%" stop-color="#6c4329" />
+      <stop offset="28%" stop-color="#9e6a46" />
+      <stop offset="38%" stop-color="#875535" />
+      <stop offset="56%" stop-color="#4e2d1a" />
+      <stop offset="76%" stop-color="#1e0e07" />
+      <stop offset="91%" stop-color="#3c2214" />
+      <stop offset="100%" stop-color="#1a0c06" />
+    </linearGradient>
+
+    
+    <linearGradient id="shaftLengthTint" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1a0d07" stop-opacity="0.45" />
+      <stop offset="12%" stop-color="#3d2213" stop-opacity="0.05" />
+      <stop offset="65%" stop-color="#5c351e" stop-opacity="0" />
+      <stop offset="100%" stop-color="#140904" stop-opacity="0.45" />
+    </linearGradient>
+
+    
+    <linearGradient id="handleCylGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#160a05" />
+      <stop offset="18%" stop-color="#4c2f1d" />
+      <stop offset="32%" stop-color="#5e3b25" />
+      <stop offset="52%" stop-color="#2b170d" />
+      <stop offset="78%" stop-color="#110703" />
+      <stop offset="92%" stop-color="#2e1a0f" />
+      <stop offset="100%" stop-color="#0d0502" />
+    </linearGradient>
+
+    
+    <radialGradient id="nodeBulbGrad" cx="44%" cy="26%" r="68%" fx="40%" fy="20%">
+      <stop offset="0%" stop-color="#6d462d" />
+      <stop offset="28%" stop-color="#442919" />
+      <stop offset="62%" stop-color="#201109" />
+      <stop offset="88%" stop-color="#120804" />
+      <stop offset="100%" stop-color="#24130a" />
+    </radialGradient>
+
+    
+    <linearGradient id="boneCylGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#5e5134" />
+      <stop offset="14%" stop-color="#c9b887" />
+      <stop offset="28%" stop-color="#f6ecc7" />
+      <stop offset="44%" stop-color="#efe2b4" />
+      <stop offset="68%" stop-color="#b8a472" />
+      <stop offset="86%" stop-color="#6d5e3d" />
+      <stop offset="95%" stop-color="#877650" />
+      <stop offset="100%" stop-color="#3d321d" />
+    </linearGradient>
+
+    
+    <radialGradient id="concavePit" cx="38%" cy="35%" r="65%" fx="30%" fy="28%">
+      <stop offset="0%" stop-color="#070301" />
+      <stop offset="55%" stop-color="#120703" />
+      <stop offset="84%" stop-color="#2b170c" />
+      <stop offset="100%" stop-color="#5a3823" />
+    </radialGradient>
+
+    
+    <linearGradient id="aoLeft" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0d0502" stop-opacity="0" />
+      <stop offset="100%" stop-color="#0d0502" stop-opacity="0.72" />
+    </linearGradient>
+    <linearGradient id="aoRight" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0d0502" stop-opacity="0.75" />
+      <stop offset="100%" stop-color="#0d0502" stop-opacity="0" />
+    </linearGradient>
+
+    
+    <linearGradient id="pommelGloss" x1="10%" y1="0%" x2="90%" y2="100%">
+      <stop offset="0%" stop-color="#b07c56" stop-opacity="0.52" />
+      <stop offset="40%" stop-color="#6c452c" stop-opacity="0.18" />
+      <stop offset="75%" stop-color="#1a0c06" stop-opacity="0.1" />
+      <stop offset="100%" stop-color="#090301" stop-opacity="0.65" />
+    </linearGradient>
+
+    
+    <clipPath id="shaftClip">
+      <path d="
+        M -126,496.8
+        C -122,495.2 -112,495 -96,494.8
+        Q -30,493.5 18,492.8
+        Q 110,491 198,489.8
+        Q 300,488 402,487
+        Q 520,484.8 648,483
+        L 648,517
+        Q 520,515.2 402,513
+        Q 300,512 198,510.2
+        Q 110,509 18,507.2
+        Q -30,506.5 -96,505.2
+        C -112,505 -122,504.8 -126,503.2
+        C -129,501.6 -129,498.4 -126,496.8 Z" />
+    </clipPath>
+
+    
+    <g id="pitClusterMed">
+      <path d="M -22,-13 C -19,-16 -14,-15 -13,-12 C -12,-9 -16,-7 -20,-8 C -23,-9 -24,-11 -22,-13 Z" fill="url(#concavePit)" />
+      <path d="M -8,-16 C -4,-19 2,-18 3,-14 C 4,-10 -1,-8 -6,-9 C -10,-10 -11,-14 -8,-16 Z" fill="url(#concavePit)" />
+      <path d="M 8,-15 C 12,-18 17,-16 18,-12 C 18,-9 13,-7 9,-8 C 6,-9 5,-13 8,-15 Z" fill="url(#concavePit)" />
+      <path d="M -28,-3 C -24,-7 -18,-6 -17,-1 C -16,3 -21,6 -26,4 C -30,2 -31,-1 -28,-3 Z" fill="url(#concavePit)" />
+      <path d="M -13,-4 C -8,-8 -1,-7 0,-1 C 1,4 -4,7 -10,6 C -15,5 -16,-1 -13,-4 Z" fill="url(#concavePit)" />
+      <path d="M 4,-4 C 9,-8 16,-6 16,0 C 17,5 11,7 6,6 C 1,4 1,-1 4,-4 Z" fill="url(#concavePit)" />
+      <path d="M 20,-3 C 24,-6 29,-4 29,1 C 29,5 24,7 20,5 C 17,3 17,-1 20,-3 Z" fill="url(#concavePit)" />
+      <path d="M -21,8 C -17,5 -11,6 -10,10 C -9,14 -14,17 -19,15 C -23,13 -24,10 -21,8 Z" fill="url(#concavePit)" />
+      <path d="M -5,9 C 0,6 7,7 7,12 C 8,16 2,19 -3,17 C -7,15 -8,11 -5,9 Z" fill="url(#concavePit)" />
+      <path d="M 11,8 C 16,5 22,7 22,12 C 22,16 16,18 12,16 C 9,14 8,10 11,8 Z" fill="url(#concavePit)" />
+    </g>
+  </defs>
+
+  
+  <g id="elder-wand" transform="rotate(45.2 500 500)" filter="url(#studioShadow)">
+
+    
+    <g id="wand-shaft">
+      
+      <path d="
+        M -126,496.8
+        C -122,495.2 -112,495 -96,494.8
+        Q -30,493.5 18,492.8
+        Q 110,491 198,489.8
+        Q 300,488 402,487
+        Q 520,484.8 648,483
+        L 648,517
+        Q 520,515.2 402,513
+        Q 300,512 198,510.2
+        Q 110,509 18,507.2
+        Q -30,506.5 -96,505.2
+        C -112,505 -122,504.8 -126,503.2
+        C -129,501.6 -129,498.4 -126,496.8 Z" fill="url(#shaftCylGrad)" filter="url(#realisticWood)" />
+
+      
+      <path d="
+        M -126,496.8 L 648,483 L 648,517 L -126,503.2 Z" fill="url(#shaftLengthTint)" clip-path="url(#shaftClip)" />
+
+      
+      <g clip-path="url(#shaftClip)" fill="none" stroke-linecap="round">
+        
+        <g filter="url(#microBlur)" opacity="0.62">
+          <path d="M -118,501.5 C -40,499 45,503 185,500.5 C 295,498.5 345,505 420,501 C 495,497 555,507 625,503" stroke="#160a04" stroke-width="2.1" />
+          <path d="M 38,504.5 Q 115,508.5 186,503.8" stroke="#1a0b05" stroke-width="1.8" />
+          <path d="M 240,504.8 Q 312,510.5 385,505.2" stroke="#150904" stroke-width="2.2" />
+          <path d="M 448,504 Q 518,512 592,506.5" stroke="#140803" stroke-width="2.6" />
+          <path d="M 465,496.2 Q 528,499.5 582,494.8" stroke="#2a140a" stroke-width="1.7" />
+          <path d="M 255,496.5 Q 320,499 378,495" stroke="#2d160b" stroke-width="1.5" />
+        </g>
+
+        
+        <g filter="url(#softBlur)" opacity="0.48">
+          <path d="M -115,497.5 Q 60,494.5 230,492.8 T 615,489.2" stroke="#d49e72" stroke-width="2.2" />
+          <path d="M 460,492.5 Q 525,489.5 588,492" stroke="#e2b086" stroke-width="2.4" />
+          <path d="M 248,494.2 Q 312,491.5 376,493.8" stroke="#d8a57a" stroke-width="2" />
+        </g>
+
+        
+        <rect x="0" y="480" width="14" height="40" fill="url(#aoLeft)" />
+        <rect x="34" y="480" width="16" height="40" fill="url(#aoRight)" />
+        <rect x="164" y="480" width="18" height="40" fill="url(#aoLeft)" />
+        <rect x="226" y="480" width="20" height="40" fill="url(#aoRight)" />
+        <rect x="362" y="480" width="22" height="40" fill="url(#aoLeft)" />
+        <rect x="434" y="480" width="24" height="40" fill="url(#aoRight)" />
+        <rect x="562" y="476" width="24" height="48" fill="url(#aoLeft)" />
+      </g>
+
+      
+      <ellipse cx="-125.5" cy="500" rx="2.6" ry="3.3" fill="#2c170d" />
+      <ellipse cx="-126" cy="499.2" rx="1.2" ry="1.5" fill="#6f462c" opacity="0.55" />
+    </g>
+
+    
+    <g id="handle-core">
+      <path d="
+        M 720,483
+        C 748,481 776,474 812,466
+        L 872,477
+        C 902,479.5 936,479.5 968,478
+        L 1044,483
+        L 1044,517
+        L 968,522
+        C 936,520.5 902,520.5 872,523
+        L 812,534
+        C 776,526 748,519 720,517 Z" fill="url(#handleCylGrad)" filter="url(#carvedBark)" />
+
+      
+      <g opacity="0.94">
+        <path d="M 731,488 C 735,485 741,486 741,490 C 742,493 736,495 732,493 C 729,491 729,489 731,488 Z" fill="url(#concavePit)" />
+        <path d="M 733,497 C 738,494 744,496 744,501 C 744,505 738,507 733,504 C 730,502 730,499 733,497 Z" fill="url(#concavePit)" />
+        <path d="M 731,508 C 735,506 741,508 740,512 C 740,515 734,516 731,514 C 728,512 729,509 731,508 Z" fill="url(#concavePit)" />
+        <path d="M 746,484 C 751,481 757,483 757,487 C 757,491 751,492 746,490 C 743,488 744,485 746,484 Z" fill="url(#concavePit)" />
+        <path d="M 748,494 C 753,491 760,493 760,498 C 760,502 753,504 748,502 C 745,500 745,496 748,494 Z" fill="url(#concavePit)" />
+        <path d="M 747,505 C 752,503 759,505 759,510 C 758,514 752,515 747,513 C 744,510 745,507 747,505 Z" fill="url(#concavePit)" />
+        <path d="M 762,480 C 767,477 774,479 774,484 C 774,488 767,490 762,487 C 759,485 760,482 762,480 Z" fill="url(#concavePit)" />
+        <path d="M 764,491 C 770,488 777,491 776,496 C 776,501 769,503 764,500 C 761,498 761,493 764,491 Z" fill="url(#concavePit)" />
+        <path d="M 763,504 C 769,501 776,504 776,509 C 775,514 769,515 764,513 C 760,510 761,506 763,504 Z" fill="url(#concavePit)" />
+        <path d="M 761,515 C 766,513 772,515 772,519 C 771,522 765,523 761,520 C 759,519 759,516 761,515 Z" fill="url(#concavePit)" />
+      </g>
+
+      
+      <g id="handle-grip" opacity="0.95">
+        <use href="#pitClusterMed" transform="translate(894, 500) scale(0.92, 0.96)" />
+        <use href="#pitClusterMed" transform="translate(940, 500) scale(0.92, 0.94) rotate(180)" />
+        
+        <path d="M 912,483 C 917,481 923,482 923,486 C 923,489 917,490 913,488 Z" fill="url(#concavePit)" />
+        <path d="M 914,493 C 919,490 925,492 925,497 C 925,501 919,503 914,500 Z" fill="url(#concavePit)" />
+        <path d="M 913,505 C 918,502 925,504 925,509 C 924,513 918,515 913,512 Z" fill="url(#concavePit)" />
+        <path d="M 912,515 C 917,513 923,514 923,517 C 922,520 916,520 912,518 Z" fill="url(#concavePit)" />
+      </g>
+
+      
+      <path d="M 865,478 L 972,478 L 972,522 L 865,522 Z" fill="url(#handleCylGrad)" opacity="0.32" />
+    </g>
+
+    
+    <g id="rune-band">
+      
+      <path d="
+        M 647,482.5
+        C 668,481.5 702,481.5 724,482
+        C 728.5,489 728.5,511 724,518
+        C 702,518.5 668,518.5 647,517.5
+        C 642.5,510.5 642.5,489.5 647,482.5 Z" fill="url(#boneCylGrad)" filter="url(#agedBone)" />
+
+      
+      <path d="M 647.5,482.5 C 643,490 643,510 647.5,517.5" fill="none" stroke="#180b05" stroke-width="2.4" filter="url(#microBlur)" />
+      <path d="M 723.5,482 C 728,489.5 728,510.5 723.5,518" fill="none" stroke="#180b05" stroke-width="2.4" filter="url(#microBlur)" />
+
+      
+      <g fill="none" stroke="#78633d" stroke-linecap="round" opacity="0.45">
+        <path d="M 656,483 L 659,491 L 657,495" stroke-width="0.7" />
+        <path d="M 688,517 L 690,509" stroke-width="0.8" />
+        <path d="M 716,483 L 713,489" stroke-width="0.7" />
+      </g>
+
+      
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        
+        <g transform="translate(0.7, 0.7)" stroke="#fff8de" stroke-width="1.6" opacity="0.45">
+          <path d="M 661,488 C 665,488 667,492 664,495 C 660,497 657,494 658,490 C 659,488 660,488 661,488 M 661,495 L 657,507 M 664,495 L 672,506" />
+          <path d="M 681,486.5 L 680.5,512.5 M 676,492 L 686,495.5 M 677,505 L 685.5,501" />
+          <path d="M 695,486.5 L 694.5,513.5 M 689.5,492 L 702,491.5 M 690.5,499 L 702.5,498.5 M 689.5,506 L 701.5,506" />
+          <path d="M 711.5,487 L 711.5,512.5 M 711.5,495 L 719.5,489 M 711.5,502 L 719,508.5" />
+        </g>
+        
+        <g stroke="#1b1109" stroke-width="2.1" opacity="0.92">
+          <path d="M 661,488 C 665,488 667,492 664,495 C 660,497 657,494 658,490 C 659,488 660,488 661,488 M 661,495 L 657,507 M 664,495 L 672,506" />
+          <path d="M 681,486.5 L 680.5,512.5 M 676,492 L 686,495.5 M 677,505 L 685.5,501" />
+          <path d="M 695,486.5 L 694.5,513.5 M 689.5,492 L 702,491.5 M 690.5,499 L 702.5,498.5 M 689.5,506 L 701.5,506" />
+          <path d="M 711.5,487 L 711.5,512.5 M 711.5,495 L 719.5,489 M 711.5,502 L 719,508.5" />
+        </g>
+      </g>
+
+      
+      <path d="M 647,482.5 L 724,482 L 724,518 L 647,517.5 Z" fill="url(#boneCylGrad)" opacity="0.22" />
+    </g>
+
+    
+    <g id="nodes">
+
+      
+      <g id="node-1">
+        <path d="
+          M 4,492.8
+          C 10,488 15,486.8 21,487.2
+          C 27,486.8 33,489 38,492.8
+          L 38,507.2
+          C 33,511 27,513.2 21,512.8
+          C 15,513.2 10,512 4,507.2 Z" fill="url(#nodeBulbGrad)" filter="url(#carvedBark)" />
+        <use href="#pitClusterMed" transform="translate(21, 500) scale(0.42, 0.44)" opacity="0.92" />
+      </g>
+
+      
+      <g id="node-2">
+        <path d="
+          M 168,489.8
+          C 177,481.5 188,479 199,479.8
+          C 211,478.8 221,483 229,489.8
+          L 229,510.2
+          C 221,517 211,521.2 199,520.2
+          C 188,521 177,518.5 168,510.2 Z" fill="url(#nodeBulbGrad)" filter="url(#carvedBark)" />
+        <use href="#pitClusterMed" transform="translate(199, 500) scale(0.76, 0.82)" opacity="0.94" />
+        
+        <ellipse cx="196" cy="489" rx="18" ry="5" fill="#9a6845" opacity="0.16" filter="url(#softBlur)" />
+      </g>
+
+      
+      <g id="node-3">
+        <path d="
+          M 366,487
+          C 376,476 389,473 402,474
+          C 416,472.8 428,478 438,487
+          L 438,513
+          C 428,522 416,527.2 402,526
+          C 389,527 376,524 366,513 Z" fill="url(#nodeBulbGrad)" filter="url(#carvedBark)" />
+        <use href="#pitClusterMed" transform="translate(402, 500) scale(0.98, 1.06)" opacity="0.95" />
+        <ellipse cx="398" cy="486" rx="22" ry="6.5" fill="#a26f4b" opacity="0.15" filter="url(#softBlur)" />
+      </g>
+
+      
+      <g id="node-4">
+        <path d="
+          M 564,483.5
+          C 576,471 592,467 608,468.5
+          C 624,467.5 638,473.5 648,482.5
+          L 648,517.5
+          C 638,526.5 624,532.5 608,531.5
+          C 592,533 576,529 564,516.5 Z" fill="url(#nodeBulbGrad)" filter="url(#carvedBark)" />
+        <use href="#pitClusterMed" transform="translate(607, 500) scale(1.18, 1.28)" opacity="0.96" />
+        
+        <path d="M 594,474 C 599,471 605,472 605,475 C 605,478 599,479 594,477 Z" fill="url(#concavePit)" />
+        <path d="M 612,474 C 617,471 623,472 623,475 C 623,478 617,479 612,477 Z" fill="url(#concavePit)" />
+        <path d="M 595,522 C 600,520 606,521 606,524 C 606,527 600,528 595,525 Z" fill="url(#concavePit)" />
+        <path d="M 613,522 C 618,520 624,521 624,524 C 624,527 618,528 613,525 Z" fill="url(#concavePit)" />
+        <ellipse cx="603" cy="483" rx="26" ry="8" fill="#a8744e" opacity="0.16" filter="url(#softBlur)" />
+      </g>
+
+      
+      <g id="node-5">
+        <path d="
+          M 776,474
+          C 788,461 806,456.5 824,458.5
+          C 844,457 861,464 873,477.5
+          L 873,522.5
+          C 861,536 844,543 824,541.5
+          C 806,543.5 788,539 776,526 Z" fill="url(#nodeBulbGrad)" filter="url(#carvedBark)" />
+        
+        <use href="#pitClusterMed" transform="translate(824, 500) scale(1.42, 1.56)" opacity="0.96" />
+        <g opacity="0.94">
+          <path d="M 800,466 C 806,462 813,463 813,467 C 813,470 806,471 800,469 Z" fill="url(#concavePit)" />
+          <path d="M 820,464 C 826,461 834,462 834,466 C 834,469 826,470 820,468 Z" fill="url(#concavePit)" />
+          <path d="M 840,466 C 846,463 853,465 852,469 C 852,472 845,473 840,470 Z" fill="url(#concavePit)" />
+          <path d="M 799,530 C 805,528 812,529 812,533 C 812,536 805,537 799,534 Z" fill="url(#concavePit)" />
+          <path d="M 820,532 C 826,529 834,530 834,534 C 834,537 826,538 820,535 Z" fill="url(#concavePit)" />
+          <path d="M 841,530 C 847,528 853,529 852,533 C 851,536 845,536 841,533 Z" fill="url(#concavePit)" />
+        </g>
+        
+        <ellipse cx="818" cy="479" rx="30" ry="10" fill="#a5724c" opacity="0.16" filter="url(#softBlur)" />
+      </g>
+
+      
+      <g id="node-6">
+        <path d="
+          M 962,478.5
+          C 974,468 989,465 1005,466.5
+          C 1021,466 1034,472 1044,483
+          L 1044,517
+          C 1034,528 1021,534 1005,533.5
+          C 989,535 974,532 962,521.5 Z" fill="url(#nodeBulbGrad)" filter="url(#carvedBark)" />
+        <use href="#pitClusterMed" transform="translate(1004, 500) scale(1.16, 1.26)" opacity="0.96" />
+        <path d="M 992,472 C 998,470 1004,471 1004,474 C 1004,477 998,478 992,476 Z" fill="url(#concavePit)" />
+        <path d="M 1010,473 C 1016,470 1022,472 1022,475 C 1021,478 1015,479 1010,476 Z" fill="url(#concavePit)" />
+        <path d="M 994,524 C 1000,522 1006,523 1006,526 C 1006,529 1000,529 994,527 Z" fill="url(#concavePit)" />
+        <path d="M 1011,523 C 1017,521 1023,522 1022,525 C 1021,528 1015,528 1011,526 Z" fill="url(#concavePit)" />
+        <ellipse cx="1000" cy="483" rx="24" ry="7.5" fill="#9f6d49" opacity="0.15" filter="url(#softBlur)" />
+      </g>
+    </g>
+
+    
+    <g id="pommel">
+      
+      <path d="
+        M 1041,483
+        C 1064,482.5 1089,475 1114,465.5
+        C 1119,464 1123,466.5 1124.5,473
+        C 1126.5,486 1126.5,514 1124.5,527
+        C 1123,533.5 1119,536 1114,534.5
+        C 1089,525 1064,517.5 1041,517 Z" fill="url(#handleCylGrad)" filter="url(#realisticWood)" />
+
+      
+      <path d="M 1062,493 C 1076,491 1094,487 1106,483 C 1109,488 1109,504 1104,507 C 1092,504 1076,502 1062,500 Z" fill="#120703" opacity="0.52" filter="url(#softBlur)" />
+
+      
+      <path d="
+        M 1043,484
+        C 1066,483.5 1090,476 1114,467
+        L 1116,486
+        C 1091,490 1067,491.5 1043,491 Z" fill="url(#pommelGloss)" />
+
+      
+      <path d="M 1047,485.5 Q 1080,482 1113,470.5" fill="none" stroke="#c7956c" stroke-width="1.8" stroke-linecap="round" opacity="0.5" filter="url(#microBlur)" />
+
+      
+      <path d="M 1043,483 C 1038.5,491 1038.5,509 1043,517" fill="none" stroke="#0c0402" stroke-width="3" filter="url(#microBlur)" />
+
+      
+      <path d="M 1115,466.5 C 1121,481 1121,519 1115,533.5" fill="none" stroke="#6f482e" stroke-width="1.6" opacity="0.6" filter="url(#microBlur)" />
+      <path d="M 1118.5,467.5 C 1124,482 1124,518 1118.5,532.5" fill="none" stroke="#0b0402" stroke-width="2.2" />
+    </g>
+
+  </g>
+</svg>

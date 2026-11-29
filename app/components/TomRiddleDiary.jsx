@@ -14,16 +14,56 @@ const DiaryPage = React.forwardRef(({ children, side = 'right', className = '' }
 
 DiaryPage.displayName = 'DiaryPage';
 
-export default function TomRiddleDiary({ events = [], onReady }) {
+const EMPTY_EVENTS = [];
+
+export default function TomRiddleDiary({ events = EMPTY_EVENTS, onReady }) {
   const bookRef = useRef(null);
   const stageRef = useRef(null);
+  const flipSlideRef = useRef(null);
+  const orientationRef = useRef('landscape');
   const audioCtxRef = useRef(null);
+  const inkTweenRef = useRef(null);
+  const liquidMapRef = useRef(null);
+  const revealedPagesRef = useRef(new Set());
   const [pageIndex, setPageIndex] = useState(0);
   const totalPages = 8;
+
+  const getTargetXPercent = useCallback((idx, orientation) => {
+    if (orientation === 'portrait') return 0;
+    if (idx === 0) return -25;
+    if (idx >= totalPages - 1) return 25;
+    return 0;
+  }, []);
+
+  const slideBookForPage = useCallback(
+    (idx, immediate = false) => {
+      if (!flipSlideRef.current) return;
+      const xPercent = getTargetXPercent(idx, orientationRef.current);
+      if (immediate) {
+        gsap.set(flipSlideRef.current, { xPercent });
+      } else {
+        gsap.to(flipSlideRef.current, {
+          xPercent,
+          duration: 0.75,
+          ease: 'power3.inOut',
+          overwrite: 'auto',
+        });
+      }
+    },
+    [getTargetXPercent]
+  );
 
   useEffect(() => {
     if (onReady) onReady();
   }, [onReady]);
+
+  useEffect(() => {
+    return () => {
+      inkTweenRef.current?.forEach((t) => t.kill());
+      if (flipSlideRef.current) gsap.killTweensOf(flipSlideRef.current);
+      audioCtxRef.current?.close().catch(() => {});
+    };
+  }, []);
 
   // Subtle parchment page-turn rustle using Web Audio API
   const playPageTurnSound = useCallback(() => {
@@ -64,51 +104,133 @@ export default function TomRiddleDiary({ events = [], onReady }) {
     }
   }, []);
 
-  // Animate ink appearing softly on pages when flipped
-  const animateInkOnPages = useCallback((idx) => {
-    if (!stageRef.current || idx <= 0 || idx >= totalPages - 1) return;
-    const activePages = stageRef.current.querySelectorAll('.diary-page');
-    [idx, idx + 1].forEach((pageNum) => {
-      const targetPage = activePages[pageNum - 1];
-      if (!targetPage) return;
-      const elements = targetPage.querySelectorAll(
-        '.diary-entry-header, .diary-entry-time, .diary-entry-title, .diary-entry-venue, .diary-entry-desc, .diary-preface-title, .diary-preface-quote'
-      );
-      if (elements.length) {
-        gsap.fromTo(
-          elements,
-          { autoAlpha: 0.15, filter: 'blur(3px)', y: 6 },
-          {
-            autoAlpha: 1,
-            filter: 'blur(0px)',
-            y: 0,
-            stagger: 0.06,
-            duration: 0.55,
-            ease: 'power2.out',
-            clearProps: 'filter',
-          }
-        );
+  const INK_SELECTOR =
+    '.diary-header-line, .diary-ornament, .diary-preface-title, .diary-preface-quote, .diary-date-stamp, .diary-entry-header, .diary-ink-rule, .diary-entry-time, .diary-entry-title, .diary-entry-venue, .diary-entry-desc, .diary-ink-flourish, .diary-epilogue-signoff';
+
+  // Hide unvisited pages' ink on init so parchment starts blank (no flash/reload on flip)
+  const prepareBlankParchment = useCallback(() => {
+    if (!stageRef.current) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    const pages = stageRef.current.querySelectorAll('.diary-page');
+    pages.forEach((pageEl, i) => {
+      const pageNum = i + 1;
+      if (revealedPagesRef.current.has(pageNum)) return;
+      const items = pageEl.querySelectorAll(INK_SELECTOR);
+      if (items.length) {
+        gsap.set(items, { autoAlpha: 0, clipPath: 'inset(0 100% 0 0)' });
       }
     });
   }, []);
 
-  const handlePrev = () => {
+  // Write ink onto blank parchment left-to-right like Tom Riddle's diary (60fps compositor-only)
+  const animateInkOnPages = useCallback((idx) => {
+    if (!stageRef.current || idx <= 0 || idx >= totalPages - 1) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const activePages = stageRef.current.querySelectorAll('.diary-page');
+    [idx, idx + 1].forEach((pageNum, spreadOffset) => {
+      if (revealedPagesRef.current.has(pageNum)) return;
+      const targetPage = activePages[pageNum - 1];
+      if (!targetPage) return;
+
+      revealedPagesRef.current.add(pageNum);
+      const elements = targetPage.querySelectorAll(INK_SELECTOR);
+      if (!elements.length) return;
+
+      if (prefersReduced) {
+        gsap.set(elements, { autoAlpha: 1, clearProps: 'clipPath' });
+        return;
+      }
+
+      if (!inkTweenRef.current) inkTweenRef.current = [];
+
+      const pageInner = targetPage.querySelector('.diary-page-inner');
+      if (pageInner && liquidMapRef.current) {
+        gsap.set(pageInner, { filter: 'url(#diary-ink-liquify)' });
+        inkTweenRef.current.push(
+          gsap.fromTo(
+            liquidMapRef.current,
+            { attr: { scale: 68 } },
+            {
+              attr: { scale: 0 },
+              duration: 0.95,
+              ease: 'power4.out',
+              onComplete: () => {
+                gsap.set(pageInner, { clearProps: 'filter' });
+              },
+            }
+          )
+        );
+      }
+
+      inkTweenRef.current.push(
+        gsap.to(elements, {
+          autoAlpha: 1,
+          clipPath: 'inset(0 0% 0 0)',
+          stagger: 0.09,
+          delay: spreadOffset * 0.16,
+          duration: 0.72,
+          ease: 'power3.out',
+          clearProps: 'clipPath',
+        })
+      );
+    });
+  }, []);
+
+  const handlePrev = useCallback(() => {
     if (bookRef.current) {
       bookRef.current.pageFlip().flipPrev();
     }
-  };
+  }, []);
 
-  const handleNext = () => {
+  const handleNext = useCallback(() => {
     if (bookRef.current) {
       bookRef.current.pageFlip().flipNext();
     }
-  };
+  }, []);
 
-  const onFlip = (e) => {
-    setPageIndex(e.data);
-    playPageTurnSound();
-    animateInkOnPages(e.data);
-  };
+  const onInit = useCallback(
+    (e) => {
+      const ori = e?.object?.getOrientation?.() || 'landscape';
+      orientationRef.current = ori;
+      slideBookForPage(0, true);
+      prepareBlankParchment();
+    },
+    [slideBookForPage, prepareBlankParchment]
+  );
+
+  const onChangeOrientation = useCallback(
+    (e) => {
+      orientationRef.current = e.data;
+      slideBookForPage(pageIndex, true);
+    },
+    [pageIndex, slideBookForPage]
+  );
+
+  const onChangeState = useCallback(
+    (e) => {
+      if (e.data === 'flipping' && pageIndex === 0) {
+        slideBookForPage(1, false);
+      }
+    },
+    [pageIndex, slideBookForPage]
+  );
+
+  const onFlip = useCallback(
+    (e) => {
+      setPageIndex(e.data);
+      slideBookForPage(e.data, false);
+      playPageTurnSound();
+      animateInkOnPages(e.data);
+    },
+    [slideBookForPage, playPageTurnSound, animateInkOnPages]
+  );
 
   const getSpreadLabel = () => {
     if (pageIndex === 0) return 'Front Cover • Click or → to Open';
@@ -118,6 +240,27 @@ export default function TomRiddleDiary({ events = [], onReady }) {
 
   return (
     <div className="diary-stage" ref={stageRef}>
+      <svg style={{ position: 'absolute', width: 0, height: 0 }} aria-hidden="true">
+        <defs>
+          <filter id="diary-ink-liquify" x="-10%" y="-10%" width="120%" height="120%">
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.022"
+              numOctaves="2"
+              seed="3"
+              result="warp"
+            />
+            <feDisplacementMap
+              ref={liquidMapRef}
+              in="SourceGraphic"
+              in2="warp"
+              scale="0"
+              xChannelSelector="R"
+              yChannelSelector="B"
+            />
+          </filter>
+        </defs>
+      </svg>
       <div className="diary-book-row">
         {/* Left Navigation Arrow */}
         <div className="diary-arrow-slot left-slot">
@@ -135,28 +278,32 @@ export default function TomRiddleDiary({ events = [], onReady }) {
 
         {/* 3D Page-Flipping Diary */}
         <div className="diary-flip-wrapper">
-          <HTMLFlipBook
-            ref={bookRef}
-            width={366}
-            height={532}
-            size="stretch"
-            minWidth={260}
-            maxWidth={390}
-            minHeight={380}
-            maxHeight={566}
-            maxShadowOpacity={0.75}
-            showCover={true}
-            drawShadow={true}
-            flippingTime={850}
-            usePortrait={true}
-            mobileScrollSupport={true}
-            onFlip={onFlip}
-            className="riddle-flipbook"
-          >
+          <div ref={flipSlideRef} className="diary-flip-slide">
+            <HTMLFlipBook
+              ref={bookRef}
+              width={366}
+              height={532}
+              size="stretch"
+              minWidth={260}
+              maxWidth={390}
+              minHeight={380}
+              maxHeight={566}
+              maxShadowOpacity={0.75}
+              showCover={true}
+              drawShadow={true}
+              flippingTime={850}
+              usePortrait={true}
+              mobileScrollSupport={true}
+              onInit={onInit}
+              onChangeOrientation={onChangeOrientation}
+              onChangeState={onChangeState}
+              onFlip={onFlip}
+              className="riddle-flipbook"
+            >
             {/* Page 0: Hard Front Cover */}
             <div className="diary-cover-page" data-density="hard">
               <img
-                src="/diary-cover.png"
+                src="/tom.webp"
                 alt="Tom Marvolo Riddle's Diary"
                 className="diary-cover-img"
                 draggable="false"
@@ -166,7 +313,7 @@ export default function TomRiddleDiary({ events = [], onReady }) {
             {/* Page 1: Inside Front Preface (Left Spread) */}
             <DiaryPage side="left" className="diary-preface-page">
               <div className="diary-watermark">
-                <img src="/hallows.png" alt="" className="diary-watermark-img" />
+                <img src="/hallows.webp" alt="" className="diary-watermark-img" />
               </div>
               <div className="diary-header-line">Property of T. M. Riddle</div>
               <div className="diary-ornament">✦</div>
@@ -219,12 +366,15 @@ export default function TomRiddleDiary({ events = [], onReady }) {
 
             {/* Page 7: Hard Back Cover */}
             <div className="diary-cover-page diary-back-cover" data-density="hard">
-              <div className="back-cover-leather">
-                <span className="back-cover-emblem">✦</span>
-                <span className="back-cover-text">MISCHIEF MANAGED</span>
-              </div>
+              <img
+                src="/backcover.webp"
+                alt="Tom Marvolo Riddle's Diary Back Cover"
+                className="diary-cover-img"
+                draggable="false"
+              />
             </div>
-          </HTMLFlipBook>
+            </HTMLFlipBook>
+          </div>
         </div>
 
         {/* Right Navigation Arrow */}
