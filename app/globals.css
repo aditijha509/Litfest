@@ -214,20 +214,7 @@ body.snitch-cursor-active * {
 }
 
 /* ==========================================================================
-   Magical Non-Fire Silver-Burn Veil (SVG Mask + Turbulence)
-   ========================================================================== */
-.lumos-veil-svg {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  z-index: 999;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-/* ==========================================================================
-   Elder Wand Actor (Inline Morphable SVG & Realistic Lumos Tip Glow)
+   Elder Wand Actor (Monochrome Filtered & Precise Silver Flare)
    ========================================================================== */
 .wand-container {
   position: fixed;
@@ -239,20 +226,86 @@ body.snitch-cursor-active * {
 
 .wand-actor {
   position: absolute;
-  width: min(380px, 72vw);
-  height: min(380px, 72vw);
-  top: 50%;
-  left: 50%;
-  transform-origin: 50% 50%;
+  width: 380px;
+  height: 380px;
+  top: 105%;
+  left: 105%;
+  transform-origin: 5.5% 3%;
+  transform: rotate(10deg);
   opacity: 0;
-  will-change: transform, opacity;
+  will-change: transform, top, left, opacity;
 }
 
-.wand-svg {
+.wand-img {
   width: 100%;
   height: 100%;
-  overflow: visible;
-  display: block;
+  object-fit: contain;
+  filter: grayscale(60%) contrast(1.15) drop-shadow(0 15px 30px rgba(0, 0, 0, 0.95));
+}
+
+.wand-actor.wand-strike {
+  opacity: 1;
+  transform: rotate(-14deg) scale(1.05);
+}
+
+.wand-actor.wand-vanish {
+  opacity: 0;
+  transform: rotate(-12deg) translate(50px, 80px) scale(0.85);
+  transition: opacity 0.55s ease-out, transform 0.65s ease-out;
+}
+
+.wand-tip-glow {
+  position: absolute;
+  top: 3%;
+  left: 5.5%;
+  transform: translate(-50%, -50%) scale(0);
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow:
+    0 0 12px 4px #ffffff,
+    0 0 28px 10px rgba(219, 234, 254, 0.85),
+    0 0 54px 18px rgba(191, 219, 254, 0.45);
+  opacity: 0;
+  transition: transform 0.35s cubic-bezier(0.18, 0.89, 0.32, 1.28), opacity 0.25s ease;
+}
+
+.wand-tip-glow.ignite {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1.25);
+}
+
+.spell-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 1010;
+  background: radial-gradient(circle at 5% 6%, #ffffff 0%, #e0f2fe 24%, #cbd5e1 52%, transparent 88%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.spell-flash.active {
+  animation: monoFlashBurst 1.15s cubic-bezier(0.1, 0.9, 0.2, 1) forwards;
+}
+
+.spell-wave {
+  position: fixed;
+  top: 5.5%;
+  left: 4.5%;
+  transform: translate(-50%, -50%) scale(0);
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 0 55px rgba(219, 234, 254, 0.95), inset 0 0 32px #ffffff;
+  pointer-events: none;
+  z-index: 1008;
+  opacity: 0;
+}
+
+.spell-wave.expand {
+  animation: monoWaveExpand 1.3s cubic-bezier(0.1, 0.8, 0.2, 1) forwards;
 }
 
 /* Expecto Patronum Charm Stream (Wand Tip -> Top-Left Corner) */
@@ -1081,6 +1134,17 @@ body.snitch-cursor-active * {
 @keyframes pulseHint {
   0%, 100% { opacity: 0.4; }
   50% { opacity: 0.85; }
+}
+
+@keyframes monoFlashBurst {
+  0% { opacity: 0; }
+  20% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes monoWaveExpand {
+  0% { transform: translate(-50%, -50%) scale(0.2); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(25); opacity: 0; }
 }
 
 @keyframes fadeIn {
