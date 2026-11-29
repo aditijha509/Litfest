@@ -7,6 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const wandContainer = document.getElementById('wand-container');
   const wandActor = document.getElementById('wand-actor');
   const wandTipGlow = document.getElementById('wand-tip-glow');
+  const patronusStage = document.getElementById('patronus-stage');
   const spellFlash = document.getElementById('spell-flash');
   const spellWave = document.getElementById('spell-wave');
   const pageShell = document.getElementById('page-shell');
@@ -374,38 +375,351 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  function launchWandWhirlTrail(centerX, centerY, radiusX, radiusY, duration = 0.64) {
+    if (!patronusStage || typeof window.gsap === 'undefined') return;
+
+    const svgNS = 'http://www.w3.org/2000/svg';
+    patronusStage.innerHTML = '';
+
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('class', 'patronus-svg');
+    svg.setAttribute('viewBox', `0 0 ${window.innerWidth} ${window.innerHeight}`);
+
+    const d = [
+      `M ${centerX + radiusX} ${centerY}`,
+      `A ${radiusX} ${radiusY} 0 1 1 ${centerX - radiusX} ${centerY}`,
+      `A ${radiusX} ${radiusY} 0 1 1 ${centerX + radiusX} ${centerY}`,
+    ].join(' ');
+
+    const whirlPath = document.createElementNS(svgNS, 'path');
+    whirlPath.setAttribute('d', d);
+    whirlPath.setAttribute('class', 'wand-whirl-path');
+    svg.appendChild(whirlPath);
+    patronusStage.appendChild(svg);
+
+    const gsap = window.gsap;
+    const len = whirlPath.getTotalLength();
+    gsap.set(whirlPath, {
+      strokeDasharray: `${len * 0.38} ${len}`,
+      strokeDashoffset: len * 0.38,
+      opacity: 0,
+    });
+
+    gsap.timeline()
+      .to(whirlPath, { opacity: 0.85, duration: 0.14, ease: 'power1.out' }, 0)
+      .to(whirlPath, { strokeDashoffset: -len * 0.95, duration, ease: 'power1.inOut' }, 0)
+      .to(whirlPath, { opacity: 0, duration: 0.22, ease: 'power2.out' }, duration - 0.16);
+
+    const whirlGlitterCount = 34;
+    for (let i = 0; i < whirlGlitterCount; i++) {
+      const glitter = document.createElement('div');
+      glitter.className = i % 3 === 0 ? 'patronus-glitter is-star' : 'patronus-glitter';
+      patronusStage.appendChild(glitter);
+
+      const pt = whirlPath.getPointAtLength((i / whirlGlitterCount) * len);
+      const spreadX = (Math.random() - 0.5) * 34;
+      const spreadY = (Math.random() - 0.5) * 34 + 10;
+      const delay = (i / whirlGlitterCount) * (duration * 0.92);
+      const startScale = Math.random() * 0.85 + 0.45;
+
+      gsap.fromTo(
+        glitter,
+        {
+          x: pt.x,
+          y: pt.y,
+          scale: startScale,
+          rotation: Math.random() * 180,
+          opacity: 0,
+        },
+        {
+          x: pt.x + spreadX,
+          y: pt.y + spreadY,
+          scale: 0,
+          rotation: '+=90',
+          duration: 0.68,
+          delay,
+          ease: 'power2.out',
+          keyframes: [
+            { opacity: 0.95, duration: 0.12 },
+            { opacity: 0.7, duration: 0.22 },
+            { opacity: 0, duration: 0.34 },
+          ],
+        }
+      );
+    }
+  }
+
+  function launchPatronusCharm() {
+    if (!patronusStage || !wandTipGlow || typeof window.gsap === 'undefined') return;
+
+    const tipRect = wandTipGlow.getBoundingClientRect();
+    const startX = tipRect.left + tipRect.width / 2;
+    const startY = tipRect.top + tipRect.height / 2;
+    const endX = Math.max(18, window.innerWidth * 0.045);
+    const endY = Math.max(18, window.innerHeight * 0.055);
+
+    const ctrlX = startX * 0.42 + endX * 0.58 - window.innerWidth * 0.08;
+    const ctrlY = startY * 0.28 + endY * 0.72 + window.innerHeight * 0.06;
+
+    const svgNS = 'http://www.w3.org/2000/svg';
+    patronusStage.innerHTML = '';
+
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('class', 'patronus-svg');
+    svg.setAttribute('viewBox', `0 0 ${window.innerWidth} ${window.innerHeight}`);
+
+    const defs = document.createElementNS(svgNS, 'defs');
+    const filter = document.createElementNS(svgNS, 'filter');
+    filter.setAttribute('id', 'patronus-glow-filter-standalone');
+    filter.setAttribute('x', '-40%');
+    filter.setAttribute('y', '-40%');
+    filter.setAttribute('width', '180%');
+    filter.setAttribute('height', '180%');
+    const blur = document.createElementNS(svgNS, 'feGaussianBlur');
+    blur.setAttribute('stdDeviation', '9');
+    blur.setAttribute('result', 'coloredBlur');
+    filter.appendChild(blur);
+    defs.appendChild(filter);
+    svg.appendChild(defs);
+
+    const pathD = `M ${startX} ${startY} Q ${ctrlX} ${ctrlY} ${endX} ${endY}`;
+
+    const mistPath = document.createElementNS(svgNS, 'path');
+    mistPath.setAttribute('d', pathD);
+    mistPath.setAttribute('class', 'patronus-mist-path');
+    mistPath.setAttribute('filter', 'url(#patronus-glow-filter-standalone)');
+
+    const corePath = document.createElementNS(svgNS, 'path');
+    corePath.setAttribute('d', pathD);
+    corePath.setAttribute('class', 'patronus-core-path');
+
+    svg.appendChild(mistPath);
+    svg.appendChild(corePath);
+    patronusStage.appendChild(svg);
+
+    const orb = document.createElement('div');
+    orb.className = 'patronus-orb';
+    patronusStage.appendChild(orb);
+
+    const pathLen = corePath.getTotalLength();
+    const gsap = window.gsap;
+    gsap.set([mistPath, corePath], {
+      strokeDasharray: pathLen,
+      strokeDashoffset: pathLen,
+      opacity: 1,
+    });
+
+    const progress = { t: 0 };
+    const tl = gsap.timeline();
+
+    tl.to([mistPath, corePath], {
+      strokeDashoffset: 0,
+      duration: 0.62,
+      ease: 'power2.inOut',
+    }, 0);
+
+    tl.to(progress, {
+      t: 1,
+      duration: 0.62,
+      ease: 'power2.inOut',
+      onUpdate: () => {
+        const pt = corePath.getPointAtLength(progress.t * pathLen);
+        gsap.set(orb, {
+          x: pt.x,
+          y: pt.y,
+          scale: 0.7 + progress.t * 1.15,
+          opacity: 1,
+        });
+      },
+    }, 0);
+
+    const sparkCount = 48;
+    for (let i = 0; i < sparkCount; i++) {
+      const spark = document.createElement('div');
+      spark.className = i % 4 === 0 ? 'patronus-glitter is-star' : 'patronus-spark';
+      patronusStage.appendChild(spark);
+
+      const t = i / sparkCount;
+      const pt = corePath.getPointAtLength(t * pathLen);
+      const jitterX = (Math.random() - 0.5) * 16;
+      const jitterY = (Math.random() - 0.5) * 16;
+      const driftX = (Math.random() - 0.65) * 85;
+      const driftY = (Math.random() - 0.65) * 85;
+      const delay = t * 0.54;
+
+      gsap.fromTo(
+        spark,
+        {
+          x: pt.x + jitterX,
+          y: pt.y + jitterY,
+          scale: Math.random() * 0.95 + 0.45,
+          rotation: Math.random() * 180,
+          opacity: 0,
+        },
+        {
+          x: pt.x + jitterX + driftX,
+          y: pt.y + jitterY + driftY,
+          scale: 0,
+          rotation: '+=120',
+          duration: 0.78,
+          delay,
+          ease: 'power2.out',
+          keyframes: [
+            { opacity: 1, duration: 0.14 },
+            { opacity: 0.75, duration: 0.24 },
+            { opacity: 0, duration: 0.4 },
+          ],
+        }
+      );
+    }
+
+    tl.to([mistPath, corePath], {
+      opacity: 0,
+      duration: 0.45,
+      ease: 'power2.out',
+    }, 0.52);
+
+    tl.to(orb, {
+      scale: 3.4,
+      opacity: 0,
+      duration: 0.45,
+      ease: 'power2.out',
+    }, 0.56);
+  }
+
   function castLumos() {
     if (spellCast) return;
     spellCast = true;
 
     playSilverLumosSound();
 
-    if (wandActor) wandActor.classList.add('wand-strike');
+    if (lumosBtn && wandActor && typeof window.gsap !== 'undefined') {
+      const gsap = window.gsap;
+      const btnRect = lumosBtn.getBoundingClientRect();
+      const wandW = wandActor.offsetWidth || 380;
+      const wandH = wandActor.offsetHeight || 380;
+      const btnCenterX = btnRect.left + btnRect.width / 2;
+      const btnCenterY = btnRect.top + btnRect.height / 2;
+      const baseLeft = btnCenterX - wandW * 0.055;
+      const baseTop = btnCenterY - wandH * 0.03;
+      const radiusX = Math.min(140, Math.max(96, btnRect.width * 0.58));
+      const radiusY = Math.max(56, btnRect.height * 0.95);
 
+      const swirlState = { angle: 0, scaleR: 0 };
+      const tl = gsap.timeline();
+
+      tl.fromTo(
+        wandActor,
+        {
+          left: window.innerWidth + 40,
+          top: window.innerHeight + 40,
+          rotation: 14,
+          scale: 0.92,
+          opacity: 0,
+        },
+        {
+          left: baseLeft + radiusX,
+          top: baseTop,
+          rotation: -10,
+          scale: 1.05,
+          opacity: 1,
+          duration: 0.42,
+          ease: 'power3.out',
+        }
+      );
+
+      tl.call(() => launchWandWhirlTrail(btnCenterX, btnCenterY, radiusX, radiusY, 0.64), null, 0.42);
+
+      tl.to(
+        swirlState,
+        {
+          angle: Math.PI * 2.15,
+          duration: 0.64,
+          ease: 'power1.inOut',
+          keyframes: [
+            { scaleR: 1, duration: 0.1 },
+            { scaleR: 1, duration: 0.38 },
+            { scaleR: 0, duration: 0.16 },
+          ],
+          onUpdate: () => {
+            const offsetX = Math.cos(swirlState.angle) * radiusX * swirlState.scaleR;
+            const offsetY = Math.sin(swirlState.angle) * radiusY * swirlState.scaleR;
+            const wristTilt = -14 + Math.sin(swirlState.angle) * 20;
+            gsap.set(wandActor, {
+              left: baseLeft + offsetX,
+              top: baseTop + offsetY,
+              rotation: wristTilt,
+            });
+          },
+        },
+        0.42
+      );
+
+      tl.set(wandActor, { left: baseLeft, top: baseTop, rotation: -14 }, 1.08);
+      tl.call(() => {
+        if (wandTipGlow) wandTipGlow.classList.add('ignite');
+      }, null, 1.1);
+
+      tl.call(() => launchPatronusCharm(), null, 1.52);
+
+      tl.call(() => {
+        if (spellFlash) spellFlash.classList.add('active');
+        if (spellWave) spellWave.classList.add('expand');
+      }, null, 1.96);
+
+      tl.to(
+        wandActor,
+        {
+          opacity: 0,
+          x: 45,
+          y: 70,
+          scale: 0.86,
+          rotation: -8,
+          duration: 0.5,
+          ease: 'power2.out',
+        },
+        1.98
+      );
+
+      tl.call(() => {
+        if (overlay) overlay.classList.add('spell-cast');
+        document.body.classList.remove('scroll-locked');
+
+        if (pageShell) {
+          pageShell.classList.remove('initial-blur');
+          pageShell.classList.add('revealed');
+        }
+        if (badge) badge.classList.add('animate');
+        if (wandContainer) wandContainer.style.display = 'none';
+        if (patronusStage) patronusStage.style.display = 'none';
+
+        initDiaryAndStadium();
+        initSnitchCursor();
+      }, null, 2.42);
+      return;
+    }
+
+    if (wandActor) wandActor.classList.add('wand-strike');
+    setTimeout(() => { if (wandTipGlow) wandTipGlow.classList.add('ignite'); }, 420);
+    setTimeout(() => { launchPatronusCharm(); }, 480);
     setTimeout(() => {
-      if (wandTipGlow) wandTipGlow.classList.add('ignite');
       if (spellFlash) spellFlash.classList.add('active');
       if (spellWave) spellWave.classList.add('expand');
-    }, 450);
-
-    setTimeout(() => {
-      if (wandActor) wandActor.classList.add('wand-vanish');
-    }, 850);
-
+    }, 920);
+    setTimeout(() => { if (wandActor) wandActor.classList.add('wand-vanish'); }, 980);
     setTimeout(() => {
       if (overlay) overlay.classList.add('spell-cast');
       document.body.classList.remove('scroll-locked');
-
       if (pageShell) {
         pageShell.classList.remove('initial-blur');
         pageShell.classList.add('revealed');
       }
       if (badge) badge.classList.add('animate');
       if (wandContainer) wandContainer.style.display = 'none';
-
+      if (patronusStage) patronusStage.style.display = 'none';
       initDiaryAndStadium();
       initSnitchCursor();
-    }, 1150);
+    }, 1420);
   }
 
   if (lumosBtn) {
