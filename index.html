@@ -64,11 +64,20 @@
        Main Scrollable Page Shell
        ========================================================= -->
   <div class="page-shell initial-blur" id="page-shell">
-    <!-- Section 1: Noir Hogwarts Castle & Monochrome Elysium Hero -->
+    <!-- Section 1: Hogsmeade Express Video & Elysium Hero -->
     <section class="elysium-hero">
-      <div class="castle-bg"></div>
+      <video
+        class="hero-bg-video"
+        autoplay
+        loop
+        muted
+        playsinline
+        preload="auto"
+        poster="./public/background.jpg"
+      >
+        <source src="./public/hero-bg.mp4" type="video/mp4" />
+      </video>
       <div class="vignette-overlay"></div>
-      <div class="rain-overlay"></div>
       <div class="lantern-halo"></div>
       <div class="hero-bottom-fade"></div>
 
