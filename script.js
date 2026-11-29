@@ -291,6 +291,50 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  function initSnitchCursor() {
+    if (!window.matchMedia('(pointer: fine)').matches || typeof window.gsap === 'undefined') return;
+    const snitchEl = document.getElementById('snitch-cursor');
+    if (!snitchEl) return;
+
+    const leftWing = snitchEl.querySelector('.snitch-wing-left');
+    const rightWing = snitchEl.querySelector('.snitch-wing-right');
+    document.body.classList.add('snitch-cursor-active');
+    snitchEl.style.display = 'block';
+
+    const gsap = window.gsap;
+    gsap.to(leftWing, { rotation: -28, scaleY: 0.34, duration: 0.085, repeat: -1, yoyo: true, ease: 'sine.inOut' });
+    gsap.to(rightWing, { rotation: 28, scaleY: 0.34, duration: 0.085, repeat: -1, yoyo: true, ease: 'sine.inOut' });
+
+    const pos = { x: window.innerWidth * 0.5, y: window.innerHeight * 0.45 };
+    const target = { x: window.innerWidth * 0.5, y: window.innerHeight * 0.45 };
+    let time = 0;
+
+    gsap.fromTo(
+      snitchEl,
+      { autoAlpha: 0, scale: 0.3, x: window.innerWidth * 0.85, y: 80 },
+      { autoAlpha: 1, scale: 1, duration: 0.9, ease: 'back.out(1.4)' }
+    );
+
+    window.addEventListener('mousemove', (e) => {
+      target.x = e.clientX;
+      target.y = e.clientY;
+    });
+    window.addEventListener('mousedown', () => {
+      gsap.to(snitchEl, { scale: 0.85, duration: 0.1, yoyo: true, repeat: 1 });
+    });
+
+    gsap.ticker.add(() => {
+      time += 0.08;
+      const dx = target.x - pos.x;
+      const dy = target.y - pos.y;
+      pos.x += dx * 0.18;
+      pos.y += dy * 0.18;
+      const hoverY = Math.sin(time) * 3.5;
+      const bankAngle = Math.max(-24, Math.min(24, dx * 0.38));
+      gsap.set(snitchEl, { x: pos.x, y: pos.y + hoverY, rotation: bankAngle });
+    });
+  }
+
   function castLumos() {
     if (spellCast) return;
     spellCast = true;
@@ -321,6 +365,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (wandContainer) wandContainer.style.display = 'none';
 
       initDiaryAndStadium();
+      initSnitchCursor();
     }, 1150);
   }
 
