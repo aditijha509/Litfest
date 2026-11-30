@@ -121,6 +121,8 @@ export default function CastleScene({ scrollProgressRef }) {
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
     let aspect = width / height;
+    const isMobile =
+      window.matchMedia('(pointer: coarse)').matches || width < 768;
 
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(0x081513, 0.008);
@@ -135,12 +137,12 @@ export default function CastleScene({ scrollProgressRef }) {
     camera.position.set(0, 1.8, aspect < 0.9 ? 47 : 42);
 
     const renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: !isMobile,
       alpha: false,
-      powerPreference: 'high-performance',
+      powerPreference: isMobile ? 'default' : 'high-performance',
     });
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
     container.appendChild(renderer.domElement);
@@ -267,25 +269,36 @@ export default function CastleScene({ scrollProgressRef }) {
       `,
     });
 
-    const castleGeo = new THREE.PlaneGeometry(114, 64, 64, 36);
+    const castleGeo = new THREE.PlaneGeometry(
+      114,
+      64,
+      isMobile ? 24 : 48,
+      isMobile ? 14 : 28
+    );
     const castleMesh = new THREE.Mesh(castleGeo, castleMat);
     castleMesh.position.set(0, 1.5, -14);
     scene.add(castleMesh);
 
     // =========================================================================
-    // 3. Volumetric 3D Emerald-Slate Mist Layers
+    // 3. Volumetric 3D Emerald-Slate Mist Layers (fewer layers on mobile to cut overdraw)
     // =========================================================================
     const mistTex = createMistTexture();
     const mistLayers = [];
-    const mistConfigs = [
-      { x: -14, y: -5.5, z: -24, w: 48, h: 17, op: 0.34, speed: 0.22 },
-      { x: 14, y: -5.2, z: -20, w: 46, h: 16, op: 0.32, speed: -0.2 },
-      { x: 0, y: -6.8, z: -8, w: 54, h: 14, op: 0.38, speed: 0.16 },
-      { x: -7, y: -6.0, z: 2, w: 38, h: 12, op: 0.25, speed: -0.24 },
-      { x: 8, y: -5.8, z: 12, w: 36, h: 12, op: 0.22, speed: 0.2 },
-      { x: -5, y: -5.2, z: 22, w: 30, h: 11, op: 0.17, speed: -0.18 },
-      { x: 6, y: -5.0, z: 30, w: 28, h: 11, op: 0.14, speed: 0.15 },
-    ];
+    const mistConfigs = isMobile
+      ? [
+          { x: -8, y: -5.5, z: -20, w: 46, h: 16, op: 0.34, speed: 0.2 },
+          { x: 0, y: -6.5, z: -6, w: 50, h: 14, op: 0.34, speed: -0.18 },
+          { x: 4, y: -5.4, z: 18, w: 32, h: 11, op: 0.2, speed: 0.16 },
+        ]
+      : [
+          { x: -14, y: -5.5, z: -24, w: 48, h: 17, op: 0.34, speed: 0.22 },
+          { x: 14, y: -5.2, z: -20, w: 46, h: 16, op: 0.32, speed: -0.2 },
+          { x: 0, y: -6.8, z: -8, w: 54, h: 14, op: 0.38, speed: 0.16 },
+          { x: -7, y: -6.0, z: 2, w: 38, h: 12, op: 0.25, speed: -0.24 },
+          { x: 8, y: -5.8, z: 12, w: 36, h: 12, op: 0.22, speed: 0.2 },
+          { x: -5, y: -5.2, z: 22, w: 30, h: 11, op: 0.17, speed: -0.18 },
+          { x: 6, y: -5.0, z: 30, w: 28, h: 11, op: 0.14, speed: 0.15 },
+        ];
 
     mistConfigs.forEach((m, idx) => {
       const mat = new THREE.MeshBasicMaterial({
@@ -301,25 +314,27 @@ export default function CastleScene({ scrollProgressRef }) {
       mistLayers.push(mesh);
     });
 
-    // Subtle volumetric storm shafts behind the central spire
+    // Subtle volumetric storm shafts behind the central spire (desktop only to avoid mobile overdraw)
     const shaftTex = createShaftTexture();
-    const shaftMat = new THREE.MeshBasicMaterial({
-      map: shaftTex,
-      transparent: true,
-      opacity: 0.18,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    [
-      { x: -9, y: 12, z: -32, w: 16, h: 38, rot: -0.22 },
-      { x: -1, y: 14, z: -34, w: 18, h: 42, rot: -0.15 },
-      { x: 7, y: 11, z: -32, w: 14, h: 36, rot: -0.2 },
-    ].forEach((s) => {
-      const shaft = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), shaftMat);
-      shaft.position.set(s.x, s.y, s.z);
-      shaft.rotation.z = s.rot;
-      scene.add(shaft);
-    });
+    if (!isMobile) {
+      const shaftMat = new THREE.MeshBasicMaterial({
+        map: shaftTex,
+        transparent: true,
+        opacity: 0.18,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      [
+        { x: -9, y: 12, z: -32, w: 16, h: 38, rot: -0.22 },
+        { x: -1, y: 14, z: -34, w: 18, h: 42, rot: -0.15 },
+        { x: 7, y: 11, z: -32, w: 14, h: 36, rot: -0.2 },
+      ].forEach((s) => {
+        const shaft = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), shaftMat);
+        shaft.position.set(s.x, s.y, s.z);
+        shaft.rotation.z = s.rot;
+        scene.add(shaft);
+      });
+    }
 
     // =========================================================================
     // 4. Subtle Gliding Birds in the Storm Sky
@@ -401,17 +416,21 @@ export default function CastleScene({ scrollProgressRef }) {
     window.addEventListener('resize', handleResize);
 
     let animId = 0;
+    let isVisible = true;
     const clock = new THREE.Clock();
 
     const animate = () => {
+      if (!isVisible) return;
       animId = requestAnimationFrame(animate);
       const elapsed = clock.getElapsedTime();
 
       bgUniforms.uTime.value = elapsed;
       castleUniforms.uTime.value = elapsed;
 
-      pointer.smoothX += (pointer.x - pointer.smoothX) * 0.05;
-      pointer.smoothY += (pointer.y - pointer.smoothY) * 0.05;
+      if (!isMobile) {
+        pointer.smoothX += (pointer.x - pointer.smoothX) * 0.05;
+        pointer.smoothY += (pointer.y - pointer.smoothY) * 0.05;
+      }
 
       const rawP = scrollProgressRef ? scrollProgressRef.current : 0;
       const p = Math.max(0, Math.min(1, rawP));
@@ -431,7 +450,7 @@ export default function CastleScene({ scrollProgressRef }) {
         Math.sin(elapsed * 0.45) * 0.06;
 
       const targetFov = getResponsiveFov(aspect, p);
-      if (Math.abs(camera.fov - targetFov) > 0.05) {
+      if (Math.abs(camera.fov - targetFov) > 0.15) {
         camera.fov = targetFov;
         camera.updateProjectionMatrix();
       }
@@ -467,10 +486,31 @@ export default function CastleScene({ scrollProgressRef }) {
       renderer.render(scene, camera);
     };
 
+    // Pause WebGL rendering when scrolled past the castle section to keep diary smooth
+    let observer = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(
+        ([entry]) => {
+          const nextVisible = entry.isIntersecting;
+          if (nextVisible && !isVisible) {
+            isVisible = true;
+            clock.getDelta();
+            animate();
+          } else {
+            isVisible = nextVisible;
+            if (!isVisible) cancelAnimationFrame(animId);
+          }
+        },
+        { threshold: 0.02 }
+      );
+      observer.observe(container);
+    }
+
     animate();
 
     return () => {
       cancelAnimationFrame(animId);
+      observer?.disconnect();
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('resize', handleResize);
       castleTex.dispose();
