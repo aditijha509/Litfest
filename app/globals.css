@@ -507,6 +507,7 @@ body.snitch-cursor-active * {
   flex-direction: column;
   align-items: center;
   gap: 0.55rem;
+  will-change: transform, opacity;
 }
 
 .story-whisper-mark {

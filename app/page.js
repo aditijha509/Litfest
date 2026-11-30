@@ -130,12 +130,12 @@ export default function Home() {
           },
         });
 
-        // 1. Hero Elysium lifts & dissolves into twilight mist early in the flight
+        // 1. Hero Elysium lifts & dissolves into twilight mist early in the flight (GPU-only transform/opacity)
         gsap.to('.elysium-content', {
           y: -85,
           scale: 0.92,
           autoAlpha: 0,
-          filter: 'blur(8px)',
+          force3D: true,
           ease: 'none',
           scrollTrigger: {
             trigger: '.castle-journey-section',
@@ -148,6 +148,7 @@ export default function Home() {
         gsap.to('.scroll-cue', {
           y: 25,
           autoAlpha: 0,
+          force3D: true,
           ease: 'none',
           scrollTrigger: {
             trigger: '.castle-journey-section',
@@ -159,6 +160,7 @@ export default function Home() {
 
         // Storytelling whisper emerges in the mist mid-approach toward the castle tower
         const storyTl = gsap.timeline({
+          defaults: { force3D: true },
           scrollTrigger: {
             trigger: '.castle-journey-section',
             start: 'top top',
@@ -170,8 +172,8 @@ export default function Home() {
         storyTl
           .fromTo(
             '.castle-story-whisper',
-            { autoAlpha: 0, y: 24, filter: 'blur(8px)' },
-            { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 0.16, ease: 'power2.out' },
+            { autoAlpha: 0, y: 24 },
+            { autoAlpha: 1, y: 0, duration: 0.16, ease: 'power2.out' },
             0.22
           )
           .to(
@@ -181,7 +183,7 @@ export default function Home() {
           )
           .to(
             '.castle-story-whisper',
-            { autoAlpha: 0, y: -32, filter: 'blur(6px)', duration: 0.16, ease: 'power2.in' },
+            { autoAlpha: 0, y: -32, duration: 0.16, ease: 'power2.in' },
             0.66
           );
 
