@@ -10,6 +10,10 @@ import { MotionPathPlugin } from 'gsap/MotionPathPlugin';
 import SnitchCursor from './components/SnitchCursor';
 import ElysiumLogoSvg from './components/ElysiumLogoSvg';
 
+const CastleScene = dynamic(() => import('./components/CastleScene'), {
+  ssr: false,
+});
+
 const TomRiddleDiary = dynamic(() => import('./components/TomRiddleDiary'), {
   ssr: false,
   loading: () => <div className="diary-loading">Summoning the Diary...</div>,
@@ -68,7 +72,7 @@ export default function Home() {
   const wandActorRef = useRef(null);
   const wandTipRef = useRef(null);
   const patronusStageRef = useRef(null);
-  const heroVideoRef = useRef(null);
+  const castleProgressRef = useRef(0);
 
   const handleDiaryReady = useCallback(() => {
     setDiaryReady(true);
@@ -82,26 +86,6 @@ export default function Home() {
       patronusStage?.replaceChildren();
       audioCtxRef.current?.close().catch(() => {});
     };
-  }, []);
-
-  // Pause hero background video when scrolled out of view to save CPU/GPU
-  useEffect(() => {
-    const videoEl = heroVideoRef.current;
-    if (!videoEl || typeof IntersectionObserver === 'undefined') return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          videoEl.play().catch(() => {});
-        } else {
-          videoEl.pause();
-        }
-      },
-      { threshold: 0.55 }
-    );
-
-    observer.observe(videoEl);
-    return () => observer.disconnect();
   }, []);
 
   // Lock body scroll before Lumos is cast; unlock once landing page opens
@@ -133,19 +117,89 @@ export default function Home() {
           smoothTouch: 0,
         });
 
-        // 1. Hero Elysium gently lifts & fades out as user scrolls down
+        // Pin 3D Castle Stage cleanly inside ScrollSmoother & drive camera progress
+        ScrollTrigger.create({
+          trigger: '.castle-journey-section',
+          start: 'top top',
+          end: 'bottom bottom',
+          pin: '.castle-sticky-stage',
+          pinSpacing: false,
+          scrub: 1.05,
+          onUpdate: (self) => {
+            castleProgressRef.current = self.progress;
+          },
+        });
+
+        // 1. Hero Elysium lifts & dissolves into twilight mist early in the flight
         gsap.to('.elysium-content', {
-          y: -90,
+          y: -85,
           scale: 0.92,
-          autoAlpha: 0.15,
+          autoAlpha: 0,
+          filter: 'blur(8px)',
           ease: 'none',
           scrollTrigger: {
-            trigger: '.elysium-hero',
+            trigger: '.castle-journey-section',
             start: 'top top',
-            end: 'bottom top',
+            end: '28% top',
             scrub: true,
           },
         });
+
+        gsap.to('.scroll-cue', {
+          y: 25,
+          autoAlpha: 0,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: '.castle-journey-section',
+            start: 'top top',
+            end: '16% top',
+            scrub: true,
+          },
+        });
+
+        // Storytelling whisper emerges in the mist mid-approach toward the castle tower
+        const storyTl = gsap.timeline({
+          scrollTrigger: {
+            trigger: '.castle-journey-section',
+            start: 'top top',
+            end: 'bottom bottom',
+            scrub: true,
+          },
+        });
+
+        storyTl
+          .fromTo(
+            '.castle-story-whisper',
+            { autoAlpha: 0, y: 24, filter: 'blur(8px)' },
+            { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 0.16, ease: 'power2.out' },
+            0.22
+          )
+          .to(
+            '.castle-story-whisper',
+            { y: -12, duration: 0.28, ease: 'none' },
+            0.38
+          )
+          .to(
+            '.castle-story-whisper',
+            { autoAlpha: 0, y: -32, filter: 'blur(6px)', duration: 0.16, ease: 'power2.in' },
+            0.66
+          );
+
+        // Seamless mist bridge into Quidditch & Diary section right as the whisper fades
+        gsap.fromTo(
+          '.castle-transition-mist',
+          { autoAlpha: 0 },
+          {
+            autoAlpha: 1,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: '.castle-journey-section',
+              start: '68% bottom',
+              end: 'bottom bottom',
+              scrub: true,
+            },
+          }
+        );
 
         // Pin Quidditch backdrop cleanly inside ScrollSmoother
         ScrollTrigger.create({
@@ -678,49 +732,46 @@ export default function Home() {
       <div id="smooth-wrapper">
         <div id="smooth-content">
           <div className={`page-shell ${spellCast ? 'revealed' : ''}`}>
-        {/* Section 1: Hogsmeade Express Video & Elysium Hero */}
-        <section className="elysium-hero">
-          <video
-            ref={heroVideoRef}
-            className="hero-bg-video"
-            autoPlay
-            loop
-            muted
-            playsInline
-            preload="metadata"
-            disablePictureInPicture
-            disableRemotePlayback
-            poster="/background.webp"
-          >
-            <source src="/hero-bg.webm" type="video/webm" />
-            <source src="/hero-bg-opt.mp4" type="video/mp4" />
-          </video>
-          <div className="vignette-overlay" />
-          <div className="lantern-halo" />
-          <div className="hero-bottom-fade" />
+        {/* Section 1: Scroll-Driven 3D Hogwarts Castle Journey & Elysium Hero */}
+        <section className="castle-journey-section">
+          <div className="castle-sticky-stage">
+            <CastleScene scrollProgressRef={castleProgressRef} />
+            <div className="vignette-overlay" />
+            <div className="hero-bottom-fade" />
+            <div className="castle-transition-mist" />
 
-          <div className="elysium-content">
-            <div className={`elysium-badge ${spellCast ? 'animate' : ''}`}>
-              ✦ Hogwarts Litfest MMXXVI ✦
+            <div className="elysium-content">
+              <div className={`elysium-badge ${spellCast ? 'animate' : ''}`}>
+                ✦ Hogwarts Litfest MMXXVI ✦
+              </div>
+
+              <ElysiumLogoSvg active={spellCast} />
+
+              <div className="elysium-divider">
+                <span className="divider-line" />
+                <span className="divider-spark">✦</span>
+                <span className="divider-line" />
+              </div>
+
+              <p className="elysium-subtitle">
+                "Where ancient spells take form in ink, stories awaken in the dark."
+              </p>
             </div>
 
-            <ElysiumLogoSvg active={spellCast} />
-
-            <div className="elysium-divider">
-              <span className="divider-line" />
-              <span className="divider-spark">✦</span>
-              <span className="divider-line" />
+            <div className="castle-story-whisper">
+              <span className="story-whisper-mark">✦</span>
+              <p className="story-whisper-text">
+                “Let the curious gather,
+                <br />
+                let the impossible unfold.”
+              </p>
             </div>
 
-            <p className="elysium-subtitle">
-              "Where ancient spells take form in ink, stories awaken in the dark."
-            </p>
+            <a href="#quidditch-events" className="scroll-cue">
+              <span>Scroll to Approach the Castle</span>
+              <span className="scroll-cue-arrow">↓</span>
+            </a>
           </div>
-
-          <a href="#quidditch-events" className="scroll-cue">
-            <span>Scroll to Open the Diary</span>
-            <span className="scroll-cue-arrow">↓</span>
-          </a>
         </section>
 
         {/* Section 2: Quidditch Stadium Backdrop + Tom Riddle Diary */}
